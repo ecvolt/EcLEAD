@@ -1,0 +1,1496 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>SolarLeads PRO — Prospecção com IA</title>
+<link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@300;400;500;600;700&family=Syne:wght@700;800&family=IBM+Plex+Mono:wght@400;500;700&display=swap" rel="stylesheet">
+<style>
+:root {
+  --bg: #05080d;
+  --surface: #0b1018;
+  --surface2: #101820;
+  --border: #1a2535;
+  --border2: #243040;
+  --solar: #f5a623;
+  --solar-dim: rgba(245,166,35,0.15);
+  --solar-glow: rgba(245,166,35,0.08);
+  --solar-bright: #ffbe4f;
+  --cyan: #00d4ff;
+  --cyan-dim: rgba(0,212,255,0.12);
+  --red: #ff4757;
+  --green: #2ed573;
+  --green-dim: rgba(46,213,115,0.12);
+  --yellow: #ffd32a;
+  --text: #c8d8e8;
+  --muted: #4a6280;
+  --muted2: #6a8aaa;
+  --white: #f0f6ff;
+  --card: #0d1520;
+}
+*{margin:0;padding:0;box-sizing:border-box}
+html{scroll-behavior:smooth}
+body{
+  background:var(--bg);
+  color:var(--text);
+  font-family:'Space Grotesk',sans-serif;
+  min-height:100vh;
+  overflow-x:hidden;
+}
+
+/* GRAIN OVERLAY */
+body::after{
+  content:'';
+  position:fixed;inset:0;
+  background-image:url("data:image/svg+xml,%3Csvg viewBox='0 0 256 256' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='noise'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='4' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23noise)' opacity='0.03'/%3E%3C/svg%3E");
+  pointer-events:none;z-index:9999;opacity:0.4;
+}
+
+/* ANIMATED BG GRID */
+body::before{
+  content:'';
+  position:fixed;inset:0;
+  background-image:
+    linear-gradient(rgba(245,166,35,0.03) 1px, transparent 1px),
+    linear-gradient(90deg, rgba(245,166,35,0.03) 1px, transparent 1px);
+  background-size:60px 60px;
+  pointer-events:none;z-index:0;
+  animation:gridPan 40s linear infinite;
+}
+@keyframes gridPan{0%{background-position:0 0}100%{background-position:60px 60px}}
+
+/* ── MODAL ────────────────────────────── */
+.modal-overlay{
+  display:none;position:fixed;inset:0;z-index:2000;
+  background:rgba(0,0,0,0.92);backdrop-filter:blur(12px);
+  align-items:center;justify-content:center;
+}
+.modal-overlay.visible{display:flex}
+.modal{
+  background:var(--surface);
+  border:1px solid var(--border2);
+  border-radius:8px;
+  padding:40px;
+  max-width:480px;width:92%;
+  position:relative;
+  box-shadow:0 0 60px rgba(245,166,35,0.08), 0 30px 60px rgba(0,0,0,0.5);
+}
+.modal-accent{
+  position:absolute;top:0;left:0;right:0;height:3px;
+  background:linear-gradient(90deg, transparent, var(--solar), var(--solar-bright), transparent);
+  border-radius:8px 8px 0 0;
+}
+.modal h2{
+  font-family:'Syne',sans-serif;
+  font-size:28px;letter-spacing:-0.5px;color:var(--white);
+  margin-bottom:6px;
+}
+.modal h2 span{color:var(--solar)}
+.modal-sub{font-size:13px;color:var(--muted2);line-height:1.7;margin-bottom:24px}
+.modal-sub a{color:var(--solar);text-decoration:none}
+.modal-sub a:hover{color:var(--solar-bright)}
+.modal-row{display:flex;gap:10px}
+.modal-row input{flex:1;font-family:'IBM Plex Mono',monospace;font-size:13px;letter-spacing:0.5px}
+.btn-modal-save{
+  background:var(--solar);color:#000;
+  border:none;border-radius:6px;
+  font-family:'Syne',sans-serif;font-size:16px;font-weight:800;
+  letter-spacing:0.5px;padding:0 24px;
+  cursor:pointer;white-space:nowrap;
+  transition:all .2s;flex-shrink:0;
+}
+.btn-modal-save:hover{background:var(--solar-bright);transform:translateY(-1px)}
+.modal-warn{
+  font-family:'IBM Plex Mono',monospace;font-size:11px;
+  color:var(--muted2);margin-top:14px;line-height:1.6;
+  border-left:2px solid var(--border2);padding-left:12px;
+}
+
+/* ── HEADER ────────────────────────────── */
+header{
+  position:sticky;top:0;z-index:100;
+  border-bottom:1px solid var(--border);
+  padding:0 40px;
+  display:flex;align-items:center;justify-content:space-between;
+  background:rgba(5,8,13,0.9);
+  backdrop-filter:blur(20px);
+  height:64px;
+}
+.logo{
+  font-family:'Syne',sans-serif;
+  font-size:22px;font-weight:800;
+  letter-spacing:-0.5px;
+  color:var(--white);
+  display:flex;align-items:center;gap:10px;
+  text-decoration:none;
+}
+.logo-mark{
+  width:32px;height:32px;
+  background:var(--solar);
+  border-radius:6px;
+  display:flex;align-items:center;justify-content:center;
+  font-size:18px;
+  box-shadow:0 0 20px rgba(245,166,35,0.4);
+  flex-shrink:0;
+}
+.logo span{color:var(--solar)}
+.header-right{display:flex;align-items:center;gap:12px}
+.badge-pro{
+  font-family:'IBM Plex Mono',monospace;
+  font-size:10px;letter-spacing:2px;
+  background:var(--solar-dim);
+  border:1px solid rgba(245,166,35,0.3);
+  color:var(--solar);
+  padding:4px 10px;border-radius:4px;
+}
+.key-btn{
+  font-family:'IBM Plex Mono',monospace;
+  font-size:10px;letter-spacing:1px;
+  padding:6px 14px;border-radius:5px;border:1px solid;
+  cursor:pointer;background:transparent;transition:all .2s;
+}
+.key-btn.ok{border-color:rgba(46,213,115,0.4);color:var(--green);background:var(--green-dim)}
+.key-btn.missing{border-color:rgba(255,71,87,0.4);color:var(--red);animation:blink 1.4s ease-in-out infinite}
+@keyframes blink{0%,100%{opacity:1}50%{opacity:.35}}
+
+/* ── NAV TABS ────────────────────────────── */
+.tabs-nav{
+  position:sticky;top:64px;z-index:90;
+  display:flex;gap:0;
+  border-bottom:1px solid var(--border);
+  background:rgba(5,8,13,0.95);
+  backdrop-filter:blur(20px);
+  padding:0 40px;
+}
+.tab-btn{
+  font-family:'IBM Plex Mono',monospace;
+  font-size:11px;letter-spacing:2px;text-transform:uppercase;
+  padding:16px 28px;border:none;
+  background:transparent;color:var(--muted);
+  cursor:pointer;border-bottom:2px solid transparent;
+  transition:all .2s;position:relative;top:1px;
+  display:flex;align-items:center;gap:8px;
+}
+.tab-btn:hover{color:var(--text)}
+.tab-btn.active{color:var(--solar);border-bottom-color:var(--solar)}
+.crm-badge{
+  background:var(--solar-dim);
+  border:1px solid rgba(245,166,35,0.25);
+  color:var(--solar);
+  font-size:9px;padding:1px 7px;border-radius:20px;
+  font-weight:700;min-width:20px;text-align:center;
+}
+.tab-panel{display:none}
+.tab-panel.active{display:block}
+
+/* ── MAIN LAYOUT ────────────────────────────── */
+main.content{
+  position:relative;z-index:1;
+  max-width:1140px;margin:0 auto;
+  padding:56px 24px 100px;
+}
+
+/* ── HERO ────────────────────────────── */
+.hero{
+  text-align:center;
+  margin-bottom:60px;
+  padding:0 20px;
+}
+.hero-eyebrow{
+  display:inline-flex;align-items:center;gap:8px;
+  font-family:'IBM Plex Mono',monospace;
+  font-size:11px;letter-spacing:3px;
+  color:var(--solar);text-transform:uppercase;
+  background:var(--solar-glow);border:1px solid rgba(245,166,35,0.2);
+  padding:6px 16px;border-radius:20px;
+  margin-bottom:28px;
+}
+.hero-eyebrow::before{content:'';width:6px;height:6px;background:var(--solar);border-radius:50%;animation:pulse 2s ease-in-out infinite}
+@keyframes pulse{0%,100%{opacity:1;transform:scale(1)}50%{opacity:.5;transform:scale(0.8)}}
+.hero h1{
+  font-family:'Syne',sans-serif;
+  font-size:clamp(48px,8vw,88px);
+  font-weight:800;
+  letter-spacing:-2px;
+  line-height:0.9;
+  color:var(--white);
+  margin-bottom:20px;
+}
+.hero h1 em{
+  font-style:normal;
+  color:transparent;
+  -webkit-text-stroke:2px var(--solar);
+  letter-spacing:-2px;
+}
+.hero-desc{
+  font-size:16px;color:var(--muted2);
+  max-width:500px;margin:0 auto;line-height:1.7;
+}
+
+/* ── SEARCH PANEL ────────────────────────────── */
+.search-panel{
+  background:var(--surface);
+  border:1px solid var(--border);
+  border-radius:12px;
+  padding:36px;
+  margin-bottom:40px;
+  position:relative;overflow:hidden;
+}
+.search-panel::before{
+  content:'';position:absolute;
+  top:0;left:0;right:0;height:3px;
+  background:linear-gradient(90deg, transparent, var(--solar), transparent);
+}
+.search-panel::after{
+  content:'';position:absolute;
+  bottom:-60px;right:-60px;
+  width:180px;height:180px;
+  background:radial-gradient(circle, var(--solar-dim), transparent 70%);
+  pointer-events:none;
+}
+.search-title{
+  font-family:'IBM Plex Mono',monospace;
+  font-size:10px;letter-spacing:3px;
+  color:var(--muted);text-transform:uppercase;
+  margin-bottom:24px;
+}
+.search-grid{
+  display:grid;
+  grid-template-columns:1fr 1fr 1fr auto;
+  gap:16px;align-items:end;
+}
+.field-group label{
+  display:block;
+  font-family:'IBM Plex Mono',monospace;
+  font-size:10px;letter-spacing:2px;
+  color:var(--solar);text-transform:uppercase;
+  margin-bottom:8px;
+}
+input,select,textarea{
+  width:100%;
+  background:var(--bg);
+  border:1px solid var(--border2);
+  border-radius:6px;
+  color:var(--text);
+  font-family:'Space Grotesk',sans-serif;
+  font-size:14px;
+  padding:12px 16px;
+  outline:none;
+  transition:border-color .2s, box-shadow .2s;
+  -webkit-appearance:none;
+}
+input:focus,select:focus,textarea:focus{
+  border-color:rgba(245,166,35,0.5);
+  box-shadow:0 0 0 3px rgba(245,166,35,0.08);
+}
+select option{background:var(--surface);color:var(--text)}
+textarea{resize:vertical;min-height:75px;line-height:1.5;font-size:13px}
+.btn-search{
+  background:var(--solar);
+  color:#000;border:none;border-radius:8px;
+  font-family:'Syne',sans-serif;font-size:16px;font-weight:800;
+  letter-spacing:0.5px;
+  padding:13px 36px;
+  cursor:pointer;
+  transition:all .25s;white-space:nowrap;
+  box-shadow:0 4px 20px rgba(245,166,35,0.25);
+}
+.btn-search:hover{background:var(--solar-bright);transform:translateY(-2px);box-shadow:0 8px 30px rgba(245,166,35,0.35)}
+.btn-search:disabled{opacity:.5;cursor:not-allowed;transform:none;box-shadow:none}
+.btn-search:active{transform:translateY(0)}
+
+/* ── STATUS BAR ────────────────────────────── */
+#status-bar{
+  font-family:'IBM Plex Mono',monospace;font-size:12px;
+  color:var(--solar);
+  background:var(--solar-glow);
+  border:1px solid rgba(245,166,35,0.2);
+  border-radius:8px;padding:14px 18px;
+  margin-bottom:24px;
+  display:flex;align-items:center;gap:12px;
+}
+#status-bar.hidden{display:none!important}
+.dot-anim{display:inline-flex;gap:5px}
+.dot-anim span{
+  width:7px;height:7px;
+  background:var(--solar);border-radius:50%;
+  animation:dotpulse 1.2s ease-in-out infinite;
+}
+.dot-anim span:nth-child(2){animation-delay:.2s}
+.dot-anim span:nth-child(3){animation-delay:.4s}
+@keyframes dotpulse{0%,80%,100%{opacity:.2;transform:scale(.7)}40%{opacity:1;transform:scale(1.3)}}
+.status-step{
+  color:var(--muted2);
+  font-size:11px;margin-left:auto;
+  letter-spacing:1px;
+}
+
+/* ── STATS STRIP ────────────────────────────── */
+#stats-strip{
+  display:none;
+  grid-template-columns:repeat(6,1fr);
+  gap:12px;margin-bottom:28px;
+}
+#stats-strip.visible{display:grid}
+.stat-card{
+  background:var(--surface);
+  border:1px solid var(--border);
+  border-radius:8px;padding:18px 14px;text-align:center;
+  transition:border-color .2s;
+}
+.stat-card:hover{border-color:var(--border2)}
+.stat-num{
+  font-family:'Syne',sans-serif;
+  font-size:34px;font-weight:800;
+  color:var(--solar);line-height:1;
+  text-shadow:0 0 20px rgba(245,166,35,0.3);
+}
+.stat-label{
+  font-size:10px;color:var(--muted);
+  font-family:'IBM Plex Mono',monospace;
+  letter-spacing:1px;margin-top:5px;
+  text-transform:uppercase;
+}
+
+/* ── FILTER BAR ────────────────────────────── */
+.filter-bar{
+  display:none;align-items:center;
+  gap:8px;margin-bottom:24px;flex-wrap:wrap;
+}
+.filter-bar.visible{display:flex}
+.filter-label{
+  font-family:'IBM Plex Mono',monospace;
+  font-size:10px;color:var(--muted);
+  letter-spacing:2px;text-transform:uppercase;
+  margin-right:6px;
+}
+.filter-btn{
+  font-family:'IBM Plex Mono',monospace;
+  font-size:10px;letter-spacing:1px;
+  padding:6px 16px;border-radius:20px;
+  border:1px solid var(--border2);
+  background:transparent;color:var(--muted2);
+  cursor:pointer;transition:all .15s;
+}
+.filter-btn:hover,.filter-btn.active{
+  border-color:rgba(245,166,35,0.4);
+  color:var(--solar);
+  background:var(--solar-glow);
+}
+
+/* ── LEAD CARDS ────────────────────────────── */
+#results{display:flex;flex-direction:column;gap:16px}
+.lead-card{
+  background:var(--card);
+  border:1px solid var(--border);
+  border-radius:10px;
+  padding:28px;
+  transition:all .25s;
+  animation:slideIn .4s ease backwards;
+  position:relative;overflow:hidden;
+}
+.lead-card:hover{
+  background:var(--surface2);
+  border-color:var(--border2);
+  transform:translateX(4px);
+  box-shadow:0 4px 30px rgba(0,0,0,0.3);
+}
+@keyframes slideIn{from{opacity:0;transform:translateY(20px)}to{opacity:1;transform:translateY(0)}}
+
+/* Score accent line */
+.lead-card::before{content:'';position:absolute;left:0;top:0;bottom:0;width:4px;border-radius:10px 0 0 10px}
+.lead-card.score-high::before{background:linear-gradient(180deg,var(--solar),#ff8c00)}
+.lead-card.score-mid::before{background:var(--yellow)}
+.lead-card.score-low::before{background:var(--muted)}
+
+/* Converted overlay */
+.lead-card[data-current-status="reuniao"]::after{
+  content:'✓ CONVERTIDO';
+  position:absolute;top:14px;right:16px;
+  font-family:'IBM Plex Mono',monospace;font-size:9px;letter-spacing:2px;
+  color:var(--green);
+  background:var(--green-dim);
+  border:1px solid rgba(46,213,115,0.3);
+  padding:4px 10px;border-radius:4px;
+}
+.lead-card[data-current-status="reuniao"]{
+  border-color:rgba(46,213,115,0.2)!important;
+  box-shadow:0 0 0 1px rgba(46,213,115,0.08), inset 0 0 40px rgba(46,213,115,0.03)!important;
+}
+.lead-card[data-current-status="nao_quis"]{opacity:.5;filter:grayscale(.5)}
+
+.card-header{display:flex;justify-content:space-between;align-items:flex-start;gap:16px;margin-bottom:16px;flex-wrap:wrap}
+.company-name{
+  font-family:'Syne',sans-serif;
+  font-size:22px;font-weight:800;
+  letter-spacing:-0.5px;color:var(--white);
+  line-height:1;
+}
+.company-city{font-size:13px;color:var(--muted2);margin-top:3px;font-weight:400}
+.card-badges{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+.score-badge{
+  font-family:'IBM Plex Mono',monospace;
+  font-size:10px;font-weight:700;
+  padding:5px 12px;border-radius:4px;letter-spacing:1px;white-space:nowrap;
+}
+.score-high .score-badge{background:rgba(245,166,35,0.15);border:1px solid rgba(245,166,35,0.4);color:var(--solar)}
+.score-mid .score-badge{background:rgba(255,211,42,0.1);border:1px solid rgba(255,211,42,0.3);color:var(--yellow)}
+.score-low .score-badge{background:rgba(74,98,128,0.15);border:1px solid var(--border2);color:var(--muted2)}
+.btn-crm{
+  font-family:'IBM Plex Mono',monospace;font-size:10px;letter-spacing:1px;
+  padding:5px 14px;border-radius:4px;
+  border:1px solid rgba(245,166,35,0.3);
+  background:var(--solar-glow);color:var(--solar);
+  cursor:pointer;transition:all .15s;white-space:nowrap;
+}
+.btn-crm:hover{background:var(--solar-dim);border-color:rgba(245,166,35,0.5)}
+.btn-crm.saved{border-color:var(--border2);background:transparent;color:var(--muted);cursor:default}
+
+/* META ROW */
+.card-meta{display:flex;flex-wrap:wrap;gap:14px;margin-bottom:14px}
+.meta-pill{
+  display:flex;align-items:center;gap:6px;
+  font-size:13px;
+  padding:5px 12px;
+  border-radius:20px;
+  border:1px solid var(--border2);
+  background:var(--surface);
+  transition:all .15s;
+}
+.meta-pill.has{border-color:rgba(0,212,255,0.2);background:rgba(0,212,255,0.04);color:var(--text)}
+.meta-pill.no{opacity:.35;font-size:12px}
+.meta-pill a{color:var(--cyan);text-decoration:none}
+.meta-pill a:hover{color:var(--solar)}
+.meta-pill .mi{font-size:14px}
+
+/* TAGS */
+.tags{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:14px}
+.tag{
+  font-family:'IBM Plex Mono',monospace;
+  font-size:9px;letter-spacing:1px;
+  padding:3px 10px;border-radius:3px;
+  text-transform:uppercase;
+}
+.tag.pos{background:rgba(0,212,255,0.08);border:1px solid rgba(0,212,255,0.2);color:var(--cyan)}
+.tag.neg{background:rgba(255,71,87,0.08);border:1px solid rgba(255,71,87,0.2);color:var(--red)}
+
+/* REASON + PITCH */
+.card-reason{
+  font-size:13px;color:var(--muted2);line-height:1.7;
+  border-top:1px solid var(--border);
+  padding-top:14px;margin-top:4px;
+}
+.card-reason strong{color:var(--solar);font-weight:600}
+.card-pitch{
+  margin-top:12px;
+  background:rgba(0,212,255,0.04);
+  border:1px solid rgba(0,212,255,0.15);
+  border-radius:8px;
+  padding:14px 16px;
+}
+.pitch-label{
+  display:block;
+  font-family:'IBM Plex Mono',monospace;
+  font-size:9px;letter-spacing:3px;
+  color:var(--cyan);text-transform:uppercase;
+  margin-bottom:8px;font-weight:700;
+}
+.pitch-text{font-size:13px;color:#8ac8e0;line-height:1.7}
+
+/* STATUS ROW */
+.status-row{
+  display:flex;align-items:center;gap:8px;
+  margin-top:16px;padding-top:14px;
+  border-top:1px solid var(--border);
+  flex-wrap:wrap;
+}
+.status-label-text{
+  font-family:'IBM Plex Mono',monospace;
+  font-size:9px;letter-spacing:2px;
+  color:var(--muted);text-transform:uppercase;
+  margin-right:4px;
+}
+.status-btn{
+  font-family:'IBM Plex Mono',monospace;
+  font-size:10px;letter-spacing:1px;
+  padding:5px 14px;border-radius:4px;
+  border:1px solid transparent;
+  cursor:pointer;background:transparent;
+  transition:all .15s;white-space:nowrap;
+}
+.status-btn[data-status="pendente"]{border-color:rgba(106,176,200,0.3);color:#6ab0c8}
+.status-btn[data-status="pendente"].active,.status-btn[data-status="pendente"]:hover{background:rgba(106,176,200,0.12);border-color:#6ab0c8;color:#aadaee}
+.status-btn[data-status="nao_quis"]{border-color:rgba(255,71,87,0.3);color:var(--red)}
+.status-btn[data-status="nao_quis"].active,.status-btn[data-status="nao_quis"]:hover{background:rgba(255,71,87,0.1);border-color:var(--red);color:#ff8090}
+.status-btn[data-status="reuniao"]{border-color:rgba(46,213,115,0.3);color:var(--green)}
+.status-btn[data-status="reuniao"].active,.status-btn[data-status="reuniao"]:hover{background:var(--green-dim);border-color:var(--green);color:var(--green)}
+
+/* ── ERROR / EMPTY ────────────────────────────── */
+.error-msg{
+  background:rgba(255,71,87,0.08);
+  border:1px solid rgba(255,71,87,0.25);
+  color:#ff8090;border-radius:8px;
+  padding:16px 20px;font-size:13px;margin-bottom:20px;
+}
+.empty-state{text-align:center;padding:80px 20px;color:var(--muted)}
+.empty-icon{font-size:48px;margin-bottom:16px;display:block}
+.empty-title{
+  font-family:'Syne',sans-serif;
+  font-size:24px;font-weight:800;
+  color:var(--muted);margin-bottom:8px;
+  letter-spacing:-0.5px;
+}
+.empty-desc{font-size:14px;color:var(--muted);line-height:1.7;max-width:320px;margin:0 auto}
+
+/* ── CRM PANEL ────────────────────────────── */
+.crm-top{
+  display:flex;justify-content:space-between;
+  align-items:flex-end;margin-bottom:36px;
+  flex-wrap:wrap;gap:20px;
+}
+.crm-title{
+  font-family:'Syne',sans-serif;
+  font-size:52px;font-weight:800;
+  letter-spacing:-2px;color:var(--white);
+  line-height:0.9;
+}
+.crm-title span{
+  color:transparent;
+  -webkit-text-stroke:2px var(--solar);
+}
+.crm-actions{display:flex;gap:10px;flex-wrap:wrap}
+.btn-outline{
+  font-family:'IBM Plex Mono',monospace;
+  font-size:10px;letter-spacing:2px;
+  padding:9px 18px;border-radius:6px;
+  border:1px solid var(--border2);
+  background:transparent;color:var(--muted2);
+  cursor:pointer;transition:all .2s;
+}
+.btn-outline:hover{border-color:rgba(245,166,35,0.4);color:var(--solar);background:var(--solar-glow)}
+.btn-outline.danger:hover{border-color:rgba(255,71,87,0.4);color:var(--red);background:rgba(255,71,87,0.06)}
+
+/* CRM STATS */
+.crm-stats{display:grid;grid-template-columns:repeat(4,1fr);gap:12px;margin-bottom:28px}
+.crm-stat{
+  background:var(--surface);border:1px solid var(--border);
+  border-radius:8px;padding:22px 18px;text-align:center;
+}
+.crm-stat-num{
+  font-family:'Syne',sans-serif;font-size:44px;font-weight:800;
+  line-height:1;
+}
+.crm-stat-num.c-solar{color:var(--solar);text-shadow:0 0 20px rgba(245,166,35,0.3)}
+.crm-stat-num.c-cyan{color:var(--cyan);text-shadow:0 0 20px rgba(0,212,255,0.25)}
+.crm-stat-num.c-red{color:var(--red);text-shadow:0 0 20px rgba(255,71,87,0.2)}
+.crm-stat-num.c-green{color:var(--green);text-shadow:0 0 20px rgba(46,213,115,0.25)}
+.crm-stat-label{
+  font-family:'IBM Plex Mono',monospace;
+  font-size:9px;letter-spacing:1px;
+  color:var(--muted);margin-top:6px;text-transform:uppercase;
+}
+
+/* CRM FILTERS */
+.crm-filter-row{
+  display:flex;gap:8px;margin-bottom:20px;
+  flex-wrap:wrap;align-items:center;
+}
+.crm-search{flex:1;min-width:200px;max-width:320px}
+.crm-search input{padding:9px 14px;font-size:13px}
+
+/* CRM CARD */
+.crm-list{display:flex;flex-direction:column;gap:12px}
+.crm-card{
+  background:var(--card);border:1px solid var(--border);
+  border-radius:10px;overflow:hidden;
+  position:relative;transition:border-color .2s;
+}
+.crm-card::before{
+  content:'';position:absolute;
+  left:0;top:0;bottom:0;width:4px;border-radius:10px 0 0 10px;
+}
+.crm-card[data-status="pendente"]::before{background:var(--cyan)}
+.crm-card[data-status="nao_quis"]::before{background:var(--red)}
+.crm-card[data-status="reuniao"]::before{background:var(--green);box-shadow:0 0 10px var(--green)}
+.crm-card[data-status="reuniao"]{border-color:rgba(46,213,115,0.15)}
+.crm-head{
+  display:flex;justify-content:space-between;
+  align-items:center;padding:18px 22px;
+  cursor:pointer;gap:12px;flex-wrap:wrap;
+  transition:background .15s;
+}
+.crm-head:hover{background:var(--surface)}
+.crm-left{display:flex;flex-direction:column;gap:4px}
+.crm-company-name{
+  font-family:'Syne',sans-serif;
+  font-size:18px;font-weight:800;
+  letter-spacing:-0.5px;color:var(--white);
+}
+.crm-chips{display:flex;gap:12px;flex-wrap:wrap}
+.crm-chip{font-size:12px;color:var(--muted);display:flex;align-items:center;gap:4px}
+.crm-chip.has-val{color:var(--text)}
+.crm-right{display:flex;align-items:center;gap:10px;flex-shrink:0}
+.crm-pill{
+  font-family:'IBM Plex Mono',monospace;
+  font-size:9px;letter-spacing:2px;text-transform:uppercase;
+  padding:4px 10px;border-radius:4px;border:1px solid;
+}
+.crm-pill.pendente{border-color:rgba(0,212,255,0.3);color:var(--cyan);background:var(--cyan-dim)}
+.crm-pill.nao_quis{border-color:rgba(255,71,87,0.3);color:var(--red);background:rgba(255,71,87,0.08)}
+.crm-pill.reuniao{border-color:rgba(46,213,115,0.3);color:var(--green);background:var(--green-dim)}
+.crm-attempts{font-family:'IBM Plex Mono',monospace;font-size:11px;color:var(--muted)}
+.crm-date{font-size:11px;color:var(--muted);white-space:nowrap;font-family:'IBM Plex Mono',monospace}
+.chevron{color:var(--muted);font-size:14px;transition:transform .25s;flex-shrink:0}
+.crm-card.open .chevron{transform:rotate(180deg)}
+
+/* CRM BODY */
+.crm-body{display:none;border-top:1px solid var(--border);padding:24px}
+.crm-card.open .crm-body{display:block}
+.crm-body-grid{display:grid;grid-template-columns:1fr 1fr;gap:24px}
+.crm-section-head{
+  font-family:'IBM Plex Mono',monospace;
+  font-size:9px;letter-spacing:3px;
+  color:var(--solar);text-transform:uppercase;
+  margin-bottom:14px;font-weight:700;
+}
+.crm-info-list{display:flex;flex-direction:column;gap:8px}
+.crm-info-row{display:flex;gap:10px;font-size:13px}
+.crm-info-row .lbl{color:var(--muted);min-width:80px;flex-shrink:0;font-family:'IBM Plex Mono',monospace;font-size:11px;padding-top:1px}
+.crm-info-row .val{color:var(--text)}
+.crm-info-row .val a{color:var(--cyan);text-decoration:none}
+.crm-info-row .val a:hover{color:var(--solar)}
+
+/* CRM EDIT */
+.crm-status-row{display:flex;gap:8px;margin-bottom:16px;flex-wrap:wrap}
+.crm-status-btn{
+  font-family:'IBM Plex Mono',monospace;
+  font-size:10px;letter-spacing:1px;
+  padding:7px 16px;border-radius:4px;
+  border:1px solid transparent;
+  cursor:pointer;background:transparent;transition:all .15s;
+}
+.crm-status-btn[value="pendente"]{border-color:rgba(0,212,255,0.3);color:var(--cyan)}
+.crm-status-btn[value="nao_quis"]{border-color:rgba(255,71,87,0.3);color:var(--red)}
+.crm-status-btn[value="reuniao"]{border-color:rgba(46,213,115,0.3);color:var(--green)}
+.crm-status-btn.active-pendente{background:var(--cyan-dim);border-color:var(--cyan)}
+.crm-status-btn.active-nao_quis{background:rgba(255,71,87,0.1);border-color:var(--red)}
+.crm-status-btn.active-reuniao{background:var(--green-dim);border-color:var(--green)}
+.crm-edit-grid{display:grid;grid-template-columns:1fr 1fr;gap:14px;margin-bottom:14px}
+.crm-field label{font-size:9px;letter-spacing:2px;color:var(--solar);margin-bottom:6px}
+.crm-field input,.crm-field textarea{padding:9px 12px;font-size:13px;background:var(--bg)}
+.btn-save{
+  font-family:'IBM Plex Mono',monospace;font-size:10px;letter-spacing:2px;
+  padding:10px 22px;border-radius:6px;
+  border:1px solid rgba(245,166,35,0.3);
+  background:var(--solar-glow);color:var(--solar);
+  cursor:pointer;transition:all .2s;
+}
+.btn-save:hover{background:var(--solar-dim);border-color:rgba(245,166,35,0.5)}
+.btn-delete-lead{
+  background:transparent;border:1px solid rgba(255,71,87,0.3);
+  color:var(--red);border-radius:4px;
+  padding:4px 9px;cursor:pointer;
+  font-family:'IBM Plex Mono',monospace;font-size:9px;letter-spacing:1px;
+  flex-shrink:0;transition:all .15s;
+}
+.btn-delete-lead:hover{background:rgba(255,71,87,0.1)}
+
+/* TIMELINE */
+.crm-timeline{margin-top:20px}
+.timeline-item{
+  display:flex;gap:12px;padding:10px 0;
+  border-bottom:1px solid rgba(26,37,53,0.6);font-size:13px;
+}
+.timeline-item:last-child{border-bottom:none}
+.tl-dot{width:8px;height:8px;border-radius:50%;flex-shrink:0;margin-top:4px}
+.tl-dot.pendente{background:var(--cyan)}
+.tl-dot.nao_quis{background:var(--red)}
+.tl-dot.reuniao{background:var(--green)}
+.tl-dot.note,.tl-dot.added{background:var(--solar)}
+.tl-text{color:var(--text);flex:1;line-height:1.5}
+.tl-time{color:var(--muted);font-size:10px;white-space:nowrap;font-family:'IBM Plex Mono',monospace;letter-spacing:0.5px}
+
+/* EMPTY CRM */
+.no-crm{text-align:center;padding:90px 20px;color:var(--muted)}
+.no-crm .big-icon{font-size:56px;margin-bottom:20px;display:block}
+.no-crm h3{font-family:'Syne',sans-serif;font-size:28px;font-weight:800;color:var(--muted);margin-bottom:10px;letter-spacing:-0.5px}
+.no-crm p{font-size:14px;line-height:1.7;max-width:360px;margin:0 auto}
+
+/* ── RESPONSIVE ────────────────────────────── */
+@media(max-width:960px){
+  .search-grid{grid-template-columns:1fr 1fr}
+  .search-grid .field-group:last-child{grid-column:1/-1}
+  .btn-search{width:100%}
+}
+@media(max-width:640px){
+  header,.tabs-nav{padding-left:20px;padding-right:20px}
+  main.content{padding:32px 16px 80px}
+  .hero h1{font-size:48px}
+  .search-panel{padding:24px}
+  .search-grid{grid-template-columns:1fr}
+  #stats-strip{grid-template-columns:repeat(2,1fr)}
+  .crm-stats{grid-template-columns:repeat(2,1fr)}
+  .crm-body-grid{grid-template-columns:1fr}
+  .crm-edit-grid{grid-template-columns:1fr}
+  .crm-title{font-size:40px}
+}
+@media(max-width:400px){
+  .hero h1{font-size:38px}
+  .crm-title{font-size:32px}
+}
+</style>
+</head>
+<body>
+
+<!-- MODAL API KEY -->
+<div class="modal-overlay" id="api-modal">
+  <div class="modal">
+    <div class="modal-accent"></div>
+    <h2>🔑 Chave <span>API</span></h2>
+    <p class="modal-sub">
+      Insira sua chave Anthropic para ativar a prospecção com IA.<br>
+      Salva <strong style="color:var(--text)">somente no seu navegador</strong>, nunca exposta.<br><br>
+      Não tem uma chave? <a href="https://console.anthropic.com" target="_blank">console.anthropic.com →</a>
+    </p>
+    <div class="modal-row">
+      <input type="password" id="api-key-input" placeholder="sk-ant-api03-..." autocomplete="off">
+      <button class="btn-modal-save" onclick="saveApiKey()">SALVAR</button>
+    </div>
+    <div class="modal-warn">⚠️ Nunca publique sua chave em repositórios públicos ou compartilhe com terceiros.</div>
+  </div>
+</div>
+
+<!-- HEADER -->
+<header>
+  <a class="logo" href="#">
+    <div class="logo-mark">☀️</div>
+    Solar<span>Leads</span>
+  </a>
+  <div class="header-right">
+    <div class="badge-pro">⚡ PRO IA</div>
+    <button class="key-btn missing" id="key-btn" onclick="openApiModal()">🔑 SEM CHAVE</button>
+  </div>
+</header>
+
+<!-- TABS -->
+<nav class="tabs-nav">
+  <button class="tab-btn active" onclick="switchTab('busca',this)">🔍 Buscar Leads</button>
+  <button class="tab-btn" onclick="switchTab('crm',this)">📋 Pipeline <span class="crm-badge" id="crm-count">0</span></button>
+</nav>
+
+<!-- TAB: BUSCA -->
+<div id="tab-busca" class="tab-panel active">
+<main class="content">
+
+  <div class="hero">
+    <div class="hero-eyebrow">
+      <span></span> Prospecção Inteligente com IA
+    </div>
+    <h1>ENCONTRE<br><em>LEADS SOLARES</em></h1>
+    <p class="hero-desc">Empresas de energia solar qualificadas com presença digital avaliada automaticamente por IA — prontas para abordagem.</p>
+  </div>
+
+  <div class="search-panel">
+    <div class="search-title">// Configurar busca</div>
+    <div class="search-grid">
+      <div class="field-group">
+        <label>🗺️ Estado</label>
+        <select id="city">
+          <option value="">Selecione o estado...</option>
+          <option value="Acre, AC">Acre (AC)</option>
+          <option value="Alagoas, AL">Alagoas (AL)</option>
+          <option value="Amapá, AP">Amapá (AP)</option>
+          <option value="Amazonas, AM">Amazonas (AM)</option>
+          <option value="Bahia, BA">Bahia (BA)</option>
+          <option value="Ceará, CE">Ceará (CE)</option>
+          <option value="Distrito Federal, DF">Distrito Federal (DF)</option>
+          <option value="Espírito Santo, ES">Espírito Santo (ES)</option>
+          <option value="Goiás, GO">Goiás (GO)</option>
+          <option value="Maranhão, MA">Maranhão (MA)</option>
+          <option value="Mato Grosso, MT">Mato Grosso (MT)</option>
+          <option value="Mato Grosso do Sul, MS">Mato Grosso do Sul (MS)</option>
+          <option value="Minas Gerais, MG">Minas Gerais (MG)</option>
+          <option value="Pará, PA">Pará (PA)</option>
+          <option value="Paraíba, PB">Paraíba (PB)</option>
+          <option value="Paraná, PR">Paraná (PR)</option>
+          <option value="Pernambuco, PE">Pernambuco (PE)</option>
+          <option value="Piauí, PI">Piauí (PI)</option>
+          <option value="Rio de Janeiro, RJ">Rio de Janeiro (RJ)</option>
+          <option value="Rio Grande do Norte, RN">Rio Grande do Norte (RN)</option>
+          <option value="Rio Grande do Sul, RS">Rio Grande do Sul (RS)</option>
+          <option value="Rondônia, RO">Rondônia (RO)</option>
+          <option value="Roraima, RR">Roraima (RR)</option>
+          <option value="Santa Catarina, SC">Santa Catarina (SC)</option>
+          <option value="São Paulo, SP">São Paulo (SP)</option>
+          <option value="Sergipe, SE">Sergipe (SE)</option>
+          <option value="Tocantins, TO">Tocantins (TO)</option>
+        </select>
+      </div>
+      <div class="field-group">
+        <label>🎯 Segmento</label>
+        <select id="focus">
+          <option value="instaladora solar">Instaladoras Solares</option>
+          <option value="distribuidora energia solar">Distribuidoras</option>
+          <option value="empresa energia solar">Empresas de Energia Solar</option>
+          <option value="integrador solar">Integradores Solares</option>
+          <option value="consultoria energia solar">Consultorias</option>
+        </select>
+      </div>
+      <div class="field-group">
+        <label>📊 Qtd. de Leads</label>
+        <select id="qtd">
+          <option value="8">8 leads</option>
+          <option value="10" selected>10 leads</option>
+          <option value="12">12 leads</option>
+          <option value="15">15 leads (mais lento)</option>
+        </select>
+      </div>
+      <div class="field-group">
+        <button class="btn-search" id="btn-search" onclick="searchLeads()">🔍 BUSCAR</button>
+      </div>
+    </div>
+  </div>
+
+  <div id="status-bar" class="hidden">
+    <div class="dot-anim"><span></span><span></span><span></span></div>
+    <span id="status-text">Iniciando busca...</span>
+    <span class="status-step" id="status-step"></span>
+  </div>
+  <div id="error-container"></div>
+
+  <div id="stats-strip">
+    <div class="stat-card"><div class="stat-num" id="stat-total">0</div><div class="stat-label">Leads</div></div>
+    <div class="stat-card"><div class="stat-num" id="stat-high">0</div><div class="stat-label">🔥 Quentes</div></div>
+    <div class="stat-card"><div class="stat-num" id="stat-pendente">0</div><div class="stat-label">⏳ Pendentes</div></div>
+    <div class="stat-card"><div class="stat-num" id="stat-reuniao" style="color:var(--green)">0</div><div class="stat-label">✅ Reuniões</div></div>
+    <div class="stat-card"><div class="stat-num" id="stat-instagram">0</div><div class="stat-label">📸 Instagram</div></div>
+    <div class="stat-card"><div class="stat-num" id="stat-no-site">0</div><div class="stat-label">🚫 Sem Site</div></div>
+  </div>
+
+  <div class="filter-bar" id="filter-bar">
+    <span class="filter-label">Filtrar:</span>
+    <button class="filter-btn active" data-filter="todos" onclick="filterLeads('todos',this)">Todos</button>
+    <button class="filter-btn" data-filter="pendente" onclick="filterLeads('pendente',this)">⏳ Pendente</button>
+    <button class="filter-btn" data-filter="nao_quis" onclick="filterLeads('nao_quis',this)">❌ Não quis</button>
+    <button class="filter-btn" data-filter="reuniao" onclick="filterLeads('reuniao',this)">✅ Reunião</button>
+  </div>
+
+  <div id="results">
+    <div class="empty-state">
+      <span class="empty-icon">☀️</span>
+      <div class="empty-title">PRONTO PARA PROSPECTAR</div>
+      <p class="empty-desc">Selecione o estado e segmento, depois clique em Buscar para encontrar leads qualificados.</p>
+    </div>
+  </div>
+
+</main>
+</div>
+
+<!-- TAB: CRM -->
+<div id="tab-crm" class="tab-panel">
+<main class="content">
+
+  <div class="crm-top">
+    <div>
+      <div class="crm-title">PIPE<br><span>LINE</span></div>
+    </div>
+    <div class="crm-actions">
+      <button class="btn-outline" onclick="exportCSV()">⬇ Exportar CSV</button>
+      <button class="btn-outline" onclick="exportJSON()">⬇ Exportar JSON</button>
+      <button class="btn-outline danger" onclick="clearCRM()">🗑 Limpar tudo</button>
+    </div>
+  </div>
+
+  <div class="crm-stats">
+    <div class="crm-stat"><div class="crm-stat-num c-solar" id="crm-stat-total">0</div><div class="crm-stat-label">Total</div></div>
+    <div class="crm-stat"><div class="crm-stat-num c-cyan" id="crm-stat-pendente">0</div><div class="crm-stat-label">⏳ Pendentes</div></div>
+    <div class="crm-stat"><div class="crm-stat-num c-red" id="crm-stat-nao_quis">0</div><div class="crm-stat-label">❌ Não quiseram</div></div>
+    <div class="crm-stat"><div class="crm-stat-num c-green" id="crm-stat-reuniao">0</div><div class="crm-stat-label">✅ Reuniões</div></div>
+  </div>
+
+  <div class="crm-filter-row">
+    <span class="filter-label">Filtrar:</span>
+    <button class="filter-btn active" data-crm-filter="todos" onclick="filterCRM('todos',this)">Todos</button>
+    <button class="filter-btn" data-crm-filter="pendente" onclick="filterCRM('pendente',this)">⏳ Pendente</button>
+    <button class="filter-btn" data-crm-filter="nao_quis" onclick="filterCRM('nao_quis',this)">❌ Não quis</button>
+    <button class="filter-btn" data-crm-filter="reuniao" onclick="filterCRM('reuniao',this)">✅ Reunião</button>
+    <div class="crm-search"><input type="text" placeholder="🔎 Buscar empresa ou cidade..." oninput="filterCRMSearch(this.value)"></div>
+  </div>
+
+  <div class="crm-list" id="crm-list"></div>
+
+</main>
+</div>
+
+<script>
+// ════════════════════════════════════════
+// API KEY
+// ════════════════════════════════════════
+function getApiKey(){return localStorage.getItem('sl_api_key')||''}
+function saveApiKey(){
+  var k=document.getElementById('api-key-input').value.trim();
+  if(!k.startsWith('sk-')){alert('Chave inválida. Deve começar com "sk-".');return}
+  localStorage.setItem('sl_api_key',k);
+  document.getElementById('api-modal').classList.remove('visible');
+  updateKeyBtn();
+}
+function openApiModal(){
+  var k=getApiKey();
+  if(k)document.getElementById('api-key-input').value=k;
+  document.getElementById('api-modal').classList.add('visible');
+}
+function updateKeyBtn(){
+  var btn=document.getElementById('key-btn');
+  if(getApiKey()){btn.textContent='🔑 CHAVE ATIVA';btn.className='key-btn ok'}
+  else{btn.textContent='🔑 SEM CHAVE';btn.className='key-btn missing'}
+}
+document.getElementById('api-modal').addEventListener('click',function(e){
+  if(e.target===this)this.classList.remove('visible');
+});
+document.getElementById('api-key-input').addEventListener('keydown',function(e){
+  if(e.key==='Enter')saveApiKey();
+});
+
+// ════════════════════════════════════════
+// TABS
+// ════════════════════════════════════════
+function switchTab(tab,btn){
+  document.querySelectorAll('.tab-panel').forEach(function(p){p.classList.remove('active')});
+  document.querySelectorAll('.tab-btn').forEach(function(b){b.classList.remove('active')});
+  document.getElementById('tab-'+tab).classList.add('active');
+  btn.classList.add('active');
+  if(tab==='crm')renderCRM();
+}
+
+// ════════════════════════════════════════
+// CRM STORAGE
+// ════════════════════════════════════════
+function getCRM(){try{return JSON.parse(localStorage.getItem('sl_crm')||'{}')}catch(e){return{}}}
+function saveCRM(data){localStorage.setItem('sl_crm',JSON.stringify(data));updateCRMCount()}
+function updateCRMCount(){document.getElementById('crm-count').textContent=Object.keys(getCRM()).length}
+
+function addLeadToCRM(lead,leadId){
+  var crm=getCRM();
+  if(crm[leadId])return false;
+  crm[leadId]=Object.assign({},lead,{
+    leadId:leadId,status:'pendente',tentativas:0,
+    proximo_passo:'',anotacoes:'',
+    timeline:[{type:'added',status:'pendente',text:'Lead adicionado ao pipeline',time:new Date().toISOString()}],
+    adicionado_em:new Date().toISOString()
+  });
+  saveCRM(crm);return true;
+}
+function updateCRMLead(leadId,fields){
+  var crm=getCRM();if(!crm[leadId])return;
+  Object.assign(crm[leadId],fields);saveCRM(crm);
+}
+function addTimelineEntry(leadId,entry){
+  var crm=getCRM();if(!crm[leadId])return;
+  crm[leadId].timeline=crm[leadId].timeline||[];
+  crm[leadId].timeline.unshift(Object.assign({},entry,{time:new Date().toISOString()}));
+  saveCRM(crm);
+}
+
+// ════════════════════════════════════════
+// STATUS MANAGEMENT
+// ════════════════════════════════════════
+function getStatuses(){try{return JSON.parse(localStorage.getItem('sl_statuses')||'{}')}catch(e){return{}}}
+function saveStatus(leadId,status){var all=getStatuses();all[leadId]=status;localStorage.setItem('sl_statuses',JSON.stringify(all))}
+function getStatus(leadId){var crm=getCRM();if(crm[leadId])return crm[leadId].status;return getStatuses()[leadId]||'pendente'}
+
+function setLeadStatus(leadId,status){
+  saveStatus(leadId,status);
+  var crm=getCRM();
+  if(crm[leadId]&&crm[leadId].status!==status){
+    addTimelineEntry(leadId,{type:'status',status:status,text:'Status → '+statusLabel(status)});
+    updateCRMLead(leadId,{status:status,ultimo_contato:new Date().toISOString()});
+  }
+  var card=document.querySelector('.lead-card[data-lead-id="'+leadId+'"]');
+  if(card){
+    card.setAttribute('data-current-status',status);
+    card.querySelectorAll('.status-btn').forEach(function(b){b.classList.toggle('active',b.dataset.status===status)});
+  }
+  updateStatusStats();
+  applyCurrentFilter();
+}
+function statusLabel(s){return s==='pendente'?'⏳ Pendente':s==='nao_quis'?'❌ Não quis':'✅ Reunião'}
+
+function updateStatusStats(){
+  var cards=document.querySelectorAll('.lead-card[data-lead-id]');
+  var p=0,r=0;
+  cards.forEach(function(c){
+    var s=c.getAttribute('data-current-status')||'pendente';
+    if(s==='pendente')p++;else if(s==='reuniao')r++;
+  });
+  var e1=document.getElementById('stat-reuniao');
+  var e2=document.getElementById('stat-pendente');
+  if(e1)e1.textContent=r;
+  if(e2)e2.textContent=p;
+}
+
+// ════════════════════════════════════════
+// FILTER
+// ════════════════════════════════════════
+var currentFilter='todos';
+function filterLeads(filter,btn){
+  currentFilter=filter;
+  document.querySelectorAll('.filter-btn[data-filter]').forEach(function(b){b.classList.remove('active')});
+  btn.classList.add('active');
+  applyCurrentFilter();
+}
+function applyCurrentFilter(){
+  document.querySelectorAll('.lead-card[data-lead-id]').forEach(function(card){
+    var status=card.getAttribute('data-current-status')||'pendente';
+    card.style.display=(currentFilter==='todos'||status===currentFilter)?'':'none';
+  });
+}
+
+// ════════════════════════════════════════
+// JSON PARSER (robust)
+// ════════════════════════════════════════
+function extractLeads(text){
+  text=text.replace(/```json/gi,'').replace(/```/g,'').trim();
+  try{
+    var m=text.match(/\{[\s\S]*"leads"\s*:\s*\[[\s\S]*/);
+    if(m){var raw=closeJSON(m[0]);var p=JSON.parse(raw);if(p.leads&&p.leads.length)return p.leads}
+  }catch(e){}
+  try{
+    var am=text.match(/"leads"\s*:\s*(\[[\s\S]*)/);
+    if(am)return parseLeadObjects(am[1]);
+  }catch(e){}
+  return parseLeadObjects(text);
+}
+function closeJSON(str){
+  var opens=0,braces=0;
+  for(var i=0;i<str.length;i++){
+    if(str[i]==='[')opens++;else if(str[i]===']')opens--;
+    else if(str[i]==='{')braces++;else if(str[i]==='}')braces--;
+  }
+  str=str.replace(/,\s*$/,'');
+  while(braces>0){str+='}';braces--}
+  while(opens>0){str+=']';opens--}
+  return str;
+}
+function parseLeadObjects(text){
+  var leads=[],depth=0,start=-1;
+  for(var i=0;i<text.length;i++){
+    if(text[i]==='{'){if(depth===0)start=i;depth++}
+    else if(text[i]==='}'){
+      depth--;
+      if(depth===0&&start!==-1){
+        var chunk=text.slice(start,i+1);
+        try{var obj=JSON.parse(chunk);if(obj.nome)leads.push(obj)}
+        catch(e){
+          try{
+            var fixed=chunk.replace(/,\s*}/g,'}').replace(/,\s*]/g,']').replace(/[\u0000-\u001F\u007F]/g,' ');
+            var obj2=JSON.parse(fixed);if(obj2.nome)leads.push(obj2);
+          }catch(e2){}
+        }
+        start=-1;
+      }
+    }
+  }
+  return leads;
+}
+
+// ════════════════════════════════════════
+// SEARCH
+// ════════════════════════════════════════
+async function searchLeads(){
+  var city=document.getElementById('city').value.trim();
+  var focus=document.getElementById('focus').value;
+  var qtd=document.getElementById('qtd').value;
+  if(!city){alert('Por favor, selecione um estado.');return}
+  var apiKey=getApiKey();
+  if(!apiKey){openApiModal();return}
+
+  var btn=document.getElementById('btn-search');
+  var statusBar=document.getElementById('status-bar');
+  var statusText=document.getElementById('status-text');
+  var statusStep=document.getElementById('status-step');
+  var errorContainer=document.getElementById('error-container');
+
+  btn.disabled=true;
+  errorContainer.innerHTML='';
+  statusBar.classList.remove('hidden');
+  document.getElementById('stats-strip').classList.remove('visible');
+  document.getElementById('results').innerHTML='';
+  document.getElementById('filter-bar').classList.remove('visible');
+
+  var steps=[
+    ['Localizando empresas...','1/6'],
+    ['Coletando dados de contato...','2/6'],
+    ['Verificando presença digital...','3/6'],
+    ['Avaliando presença no Instagram...','4/6'],
+    ['Qualificando leads com IA...','5/6'],
+    ['Gerando pitches de abordagem...','6/6']
+  ];
+  var si=0;
+  var interval=setInterval(function(){
+    if(si<steps.length){
+      statusText.textContent=steps[si][0];
+      statusStep.textContent=steps[si][1];
+      si++;
+    }
+  },4500);
+
+  var prompt='Você é um especialista em prospecção B2B e marketing digital no Brasil.\n\nSua tarefa: encontrar empresas reais de "'+focus+'" no estado de "'+city+'".\n\nAvalie se cada empresa PRECISA de uma agência de marketing digital com base em:\n- Presença digital fraca ou inexistente\n- Empresa pequena ou média em crescimento\n- Sem estratégia de marketing visível\n- Concorrência alta no setor solar\n\nRetorne SOMENTE um JSON válido (sem texto extra, sem markdown):\n{\n  "leads": [\n    {\n      "nome": "Nome real da empresa",\n      "cidade": "Cidade, UF",\n      "endereco": "Endereço ou null",\n      "cnpj": "CNPJ formatado ou null",\n      "email": "email real ou null",\n      "telefone": "(XX) XXXXX-XXXX ou null",\n      "site": "https://... ou null",\n      "instagram": "@usuario ou null",\n      "facebook": "https://facebook.com/... ou null",\n      "google_maps": "https://maps.google.com/?q=... ou null",\n      "score": "alto|medio|baixo",\n      "tags_positivas": ["motivo 1", "motivo 2"],\n      "tags_negativas": ["contra 1"],\n      "motivo_qualificacao": "Explicação objetiva em 2-3 frases de por que essa empresa é boa prospect.",\n      "pitch_abordagem": "Script de abordagem personalizado para essa empresa específica. 3-4 frases diretas ao ponto."\n    }\n  ]\n}\n\nBusque exatamente '+qtd+' empresas reais. Priorize empresas sem site ou com presença digital fraca. Se não encontrar algum dado, use null. Retorne SOMENTE o JSON.';
+
+  try{
+    var fetchPromise=fetch('https://api.anthropic.com/v1/messages',{
+      method:'POST',
+      headers:{
+        'Content-Type':'application/json',
+        'x-api-key':apiKey,
+        'anthropic-version':'2023-06-01',
+        'anthropic-dangerous-direct-browser-access':'true'
+      },
+      body:JSON.stringify({
+        model:'claude-sonnet-4-20250514',
+        max_tokens:10000,
+        tools:[{type:'web_search_20250305',name:'web_search'}],
+        messages:[{role:'user',content:prompt}]
+      })
+    });
+    var timeoutPromise=new Promise(function(_,r){setTimeout(function(){r(new Error('TIMEOUT'))},130000)});
+    var response=await Promise.race([fetchPromise,timeoutPromise]);
+    var data=await response.json();
+    clearInterval(interval);
+
+    if(!response.ok){
+      var msg=(data.error&&data.error.message)||'';
+      if(msg.includes('x-api-key')||msg.includes('authentication')){
+        localStorage.removeItem('sl_api_key');updateKeyBtn();
+        throw new Error('Chave de API inválida. Clique em 🔑 e insira uma chave válida.');
+      }
+      throw new Error(msg||'Erro '+response.status);
+    }
+
+    var fullText='';
+    (data.content||[]).forEach(function(block){if(block.type==='text')fullText+=block.text});
+    var leads=extractLeads(fullText);
+    if(!leads||leads.length===0)throw new Error('Nenhum lead encontrado. Tente outro estado ou segmento.');
+    renderLeads(leads);
+
+  }catch(err){
+    clearInterval(interval);
+    var msg=err.message==='TIMEOUT'?'A busca ultrapassou 2 minutos. Tente novamente.':err.message;
+    errorContainer.innerHTML='<div class="error-msg">⚠️ '+msg+'</div>';
+    document.getElementById('results').innerHTML='<div class="empty-state"><span class="empty-icon">😔</span><div class="empty-title">SEM RESULTADOS</div><p class="empty-desc">Tente outro estado, segmento ou aguarde alguns minutos e tente novamente.</p></div>';
+  }finally{
+    clearInterval(interval);
+    btn.disabled=false;
+    statusBar.classList.add('hidden');
+  }
+}
+
+// ════════════════════════════════════════
+// RENDER LEADS
+// ════════════════════════════════════════
+var _cache={};
+function renderLeads(leads){
+  leads.forEach(function(lead){
+    var id=makeId(lead.nome);
+    _cache[id]=lead;
+  });
+
+  var el=document.getElementById('results');
+  document.getElementById('stat-total').textContent=leads.length;
+  document.getElementById('stat-high').textContent=leads.filter(function(l){return l.score==='alto'}).length;
+  document.getElementById('stat-instagram').textContent=leads.filter(function(l){return l.instagram}).length;
+  document.getElementById('stat-no-site').textContent=leads.filter(function(l){return!l.site}).length;
+  document.getElementById('stats-strip').classList.add('visible');
+  document.getElementById('filter-bar').classList.add('visible');
+  currentFilter='todos';
+  document.querySelectorAll('.filter-btn[data-filter]').forEach(function(b){b.classList.toggle('active',b.dataset.filter==='todos')});
+
+  el.innerHTML=leads.map(function(lead,i){
+    var id=makeId(lead.nome);
+    var status=getStatus(id);
+    var sc=lead.score==='alto'?'score-high':lead.score==='medio'?'score-mid':'score-low';
+    var stxt=lead.score==='alto'?'🔥 LEAD QUENTE':lead.score==='medio'?'⚡ POTENCIAL MÉDIO':'💤 BAIXA PRIORIDADE';
+    var tagsP=(lead.tags_positivas||[]).map(function(t){return'<span class="tag pos">'+t+'</span>'}).join('');
+    var tagsN=(lead.tags_negativas||[]).map(function(t){return'<span class="tag neg">'+t+'</span>'}).join('');
+    var siteH=lead.site
+      ?'<span class="meta-pill has"><span class="mi">🌐</span><a href="'+lead.site+'" target="_blank">'+lead.site.replace(/https?:\/\//,'').replace(/\/$/,'')+'</a></span>'
+      :'<span class="meta-pill no"><span class="mi">🌐</span>Sem site</span>';
+    var instaH=lead.instagram
+      ?'<span class="meta-pill has"><span class="mi">📸</span><a href="https://instagram.com/'+lead.instagram.replace('@','')+'" target="_blank">'+lead.instagram+'</a></span>'
+      :'<span class="meta-pill no"><span class="mi">📸</span>Sem Instagram</span>';
+    var telH=lead.telefone?'<span class="meta-pill has"><span class="mi">📞</span>'+lead.telefone+'</span>':'';
+    var emailH=lead.email?'<span class="meta-pill has"><span class="mi">✉️</span><a href="mailto:'+lead.email+'">'+lead.email+'</a></span>':'';
+    var fbH=lead.facebook?'<span class="meta-pill has"><span class="mi">👥</span><a href="'+lead.facebook+'" target="_blank">Facebook</a></span>':'<span class="meta-pill no"><span class="mi">👥</span>Sem FB</span>';
+    var mapsH=lead.google_maps
+      ?'<span class="meta-pill has"><span class="mi">📍</span><a href="'+lead.google_maps+'" target="_blank">'+(lead.cidade||'Ver no Maps')+'</a></span>'
+      :'<span class="meta-pill no"><span class="mi">📍</span>'+(lead.cidade||'')+'</span>';
+    var pitchH=lead.pitch_abordagem
+      ?'<div class="card-pitch"><span class="pitch-label">🎯 PITCH DE ABORDAGEM</span><div class="pitch-text">'+lead.pitch_abordagem+'</div></div>':''
+    var inCRM=!!getCRM()[id];
+
+    return '<div class="lead-card '+sc+'" data-lead-id="'+id+'" data-current-status="'+status+'" style="animation-delay:'+i*0.06+'s">'+
+      '<div class="card-header">'+
+        '<div>'+
+          '<div class="company-name">'+lead.nome+'</div>'+
+          (lead.cidade?'<div class="company-city">📍 '+lead.cidade+'</div>':'')+''+
+        '</div>'+
+        '<div class="card-badges">'+
+          '<span class="score-badge">'+stxt+'</span>'+
+          '<button class="btn-crm'+(inCRM?' saved':'')+'" id="crm-btn-'+id+'" onclick="saveToCRM(\''+id+'\',this)">'+(inCRM?'✓ Salvo':'+ Pipeline')+'</button>'+
+        '</div>'+
+      '</div>'+
+      '<div class="card-meta">'+mapsH+telH+emailH+siteH+instaH+fbH+'</div>'+
+      ((lead.cnpj||lead.endereco)?'<div class="card-meta" style="margin-top:-6px">'+
+        (lead.cnpj?'<span class="meta-pill has"><span class="mi">🏢</span>'+lead.cnpj+'</span>':'')+
+        (lead.endereco?'<span class="meta-pill has"><span class="mi">🗺️</span>'+lead.endereco+'</span>':'')+
+      '</div>':'')+
+      ((tagsP||tagsN)?'<div class="tags">'+tagsP+tagsN+'</div>':'')+
+      '<div class="card-reason">💡 <strong>Por que prospectar:</strong> '+(lead.motivo_qualificacao||'')+'</div>'+
+      pitchH+
+      '<div class="status-row">'+
+        '<span class="status-label-text">STATUS:</span>'+
+        '<button class="status-btn'+(status==='pendente'?' active':'')+'" data-status="pendente" onclick="setLeadStatus(\''+id+'\',\'pendente\')">⏳ Pendente</button>'+
+        '<button class="status-btn'+(status==='nao_quis'?' active':'')+'" data-status="nao_quis" onclick="setLeadStatus(\''+id+'\',\'nao_quis\')">❌ Não quis</button>'+
+        '<button class="status-btn'+(status==='reuniao'?' active':'')+'" data-status="reuniao" onclick="setLeadStatus(\''+id+'\',\'reuniao\')">✅ Reunião</button>'+
+      '</div>'+
+    '</div>';
+  }).join('');
+
+  updateStatusStats();
+}
+
+function makeId(nome){
+  return'lead_'+nome.replace(/\s+/g,'_').replace(/[^a-z0-9_]/gi,'').toLowerCase();
+}
+
+// ════════════════════════════════════════
+// SAVE TO CRM
+// ════════════════════════════════════════
+function saveToCRM(leadId,btn){
+  var crm=getCRM();
+  if(crm[leadId]){btn.textContent='✓ Salvo';btn.classList.add('saved');return}
+  var lead=_cache[leadId];
+  if(!lead)return;
+  addLeadToCRM(lead,leadId);
+  btn.textContent='✓ Salvo';
+  btn.classList.add('saved');
+}
+
+// ════════════════════════════════════════
+// CRM FILTER & RENDER
+// ════════════════════════════════════════
+var crmFilter='todos',crmSearch='';
+function filterCRM(filter,btn){
+  crmFilter=filter;
+  document.querySelectorAll('.filter-btn[data-crm-filter]').forEach(function(b){b.classList.remove('active')});
+  btn.classList.add('active');
+  renderCRM();
+}
+function filterCRMSearch(val){crmSearch=val.toLowerCase();renderCRM()}
+
+function renderCRM(){
+  var crm=getCRM();
+  var list=document.getElementById('crm-list');
+  var leads=Object.values(crm);
+  document.getElementById('crm-stat-total').textContent=leads.length;
+  document.getElementById('crm-stat-pendente').textContent=leads.filter(function(l){return l.status==='pendente'}).length;
+  document.getElementById('crm-stat-nao_quis').textContent=leads.filter(function(l){return l.status==='nao_quis'}).length;
+  document.getElementById('crm-stat-reuniao').textContent=leads.filter(function(l){return l.status==='reuniao'}).length;
+
+  if(leads.length===0){
+    list.innerHTML='<div class="no-crm"><span class="big-icon">📋</span><h3>PIPELINE VAZIO</h3><p>Busque leads e clique em <strong style="color:var(--solar)">+ Pipeline</strong> para começar a prospectar.</p></div>';
+    return;
+  }
+  var filtered=leads.filter(function(l){
+    return(crmFilter==='todos'||l.status===crmFilter)&&
+      (!crmSearch||l.nome.toLowerCase().includes(crmSearch)||(l.cidade||'').toLowerCase().includes(crmSearch));
+  });
+  var order={reuniao:0,pendente:1,nao_quis:2};
+  filtered.sort(function(a,b){return(order[a.status]||1)-(order[b.status]||1)});
+  if(filtered.length===0){
+    list.innerHTML='<div class="empty-state"><span class="empty-icon">🔍</span><div class="empty-title">SEM RESULTADOS</div><p class="empty-desc">Nenhum lead com esse filtro.</p></div>';
+    return;
+  }
+  list.innerHTML=filtered.map(buildCRMCard).join('');
+}
+
+function buildCRMCard(lead){
+  var id=lead.leadId,status=lead.status;
+  var pillTxt=status==='pendente'?'⏳ Pendente':status==='nao_quis'?'❌ Não quis':'✅ Reunião';
+  var lastContact=fmtDate(lead.ultimo_contato||lead.adicionado_em);
+  var siteStr=lead.site?'<a href="'+lead.site+'" target="_blank">'+lead.site.replace(/https?:\/\//,'').replace(/\/$/,'')+'</a>':'—';
+  var instaStr=lead.instagram?'<a href="https://instagram.com/'+lead.instagram.replace('@','')+'" target="_blank">'+lead.instagram+'</a>':'—';
+  var timelineH=(lead.timeline||[]).slice(0,8).map(function(e){
+    return'<div class="timeline-item"><div class="tl-dot '+(e.status||'note')+'"></div><div class="tl-text">'+e.text+'</div><div class="tl-time">'+fmtDate(e.time)+'</div></div>';
+  }).join('');
+
+  return '<div class="crm-card" data-status="'+status+'" id="crm-card-'+id+'">'+
+    '<div class="crm-head" onclick="toggleCRMCard(\''+id+'\')">'+
+      '<div class="crm-left">'+
+        '<div class="crm-company-name">'+lead.nome+'</div>'+
+        '<div class="crm-chips">'+
+          '<span class="crm-chip'+(lead.telefone?' has-val':'')+'">📞 '+(lead.telefone||'—')+'</span>'+
+          '<span class="crm-chip'+(lead.email?' has-val':'')+'">✉️ '+(lead.email||'—')+'</span>'+
+          '<span class="crm-chip">📍 '+(lead.cidade||'—')+'</span>'+
+        '</div>'+
+      '</div>'+
+      '<div class="crm-right">'+
+        '<span class="crm-attempts">🔁 '+(lead.tentativas||0)+'x</span>'+
+        '<span class="crm-date">'+lastContact+'</span>'+
+        '<span class="crm-pill '+status+'">'+pillTxt+'</span>'+
+        '<button onclick="event.stopPropagation();deleteLead(\''+id+'\')" class="btn-delete-lead" title="Remover">✕</button>'+
+        '<span class="chevron">▾</span>'+
+      '</div>'+
+    '</div>'+
+    '<div class="crm-body">'+
+      '<div class="crm-body-grid">'+
+        '<div>'+
+          '<div class="crm-section-head">📊 Dados da Empresa</div>'+
+          '<div class="crm-info-list">'+
+            '<div class="crm-info-row"><span class="lbl">Cidade</span><span class="val">'+(lead.cidade||'—')+'</span></div>'+
+            '<div class="crm-info-row"><span class="lbl">Telefone</span><span class="val">'+(lead.telefone||'—')+'</span></div>'+
+            '<div class="crm-info-row"><span class="lbl">E-mail</span><span class="val">'+(lead.email?'<a href="mailto:'+lead.email+'">'+lead.email+'</a>':'—')+'</span></div>'+
+            '<div class="crm-info-row"><span class="lbl">Site</span><span class="val">'+siteStr+'</span></div>'+
+            '<div class="crm-info-row"><span class="lbl">Instagram</span><span class="val">'+instaStr+'</span></div>'+
+            (lead.cnpj?'<div class="crm-info-row"><span class="lbl">CNPJ</span><span class="val">'+lead.cnpj+'</span></div>':'')+
+            (lead.endereco?'<div class="crm-info-row"><span class="lbl">Endereço</span><span class="val">'+lead.endereco+'</span></div>':'')+
+          '</div>'+
+          '<div class="crm-section-head" style="margin-top:20px">🕐 Histórico</div>'+
+          '<div class="crm-timeline">'+(timelineH||'<div style="color:var(--muted);font-size:13px">Nenhum evento ainda.</div>')+'</div>'+
+        '</div>'+
+        '<div>'+
+          '<div class="crm-section-head">✏️ Atualizar</div>'+
+          '<div>'+
+            '<div style="margin-bottom:14px">'+
+              '<label class="crm-section-head" style="display:block;margin-bottom:8px">Status</label>'+
+              '<div class="crm-status-row">'+
+                '<button class="crm-status-btn'+(status==='pendente'?' active-pendente':'')+'" value="pendente" onclick="setCRMStatus(\''+id+'\',\'pendente\')">⏳ Pendente</button>'+
+                '<button class="crm-status-btn'+(status==='nao_quis'?' active-nao_quis':'')+'" value="nao_quis" onclick="setCRMStatus(\''+id+'\',\'nao_quis\')">❌ Não quis</button>'+
+                '<button class="crm-status-btn'+(status==='reuniao'?' active-reuniao':'')+'" value="reuniao" onclick="setCRMStatus(\''+id+'\',\'reuniao\')">✅ Reunião</button>'+
+              '</div>'+
+            '</div>'+
+            '<div class="crm-edit-grid">'+
+              '<div class="crm-field"><label>🔁 Tentativas</label><input type="number" min="0" id="tent-'+id+'" value="'+(lead.tentativas||0)+'"></div>'+
+              '<div class="crm-field"><label>📅 Próximo passo</label><input type="text" id="prox-'+id+'" value="'+(lead.proximo_passo||'')+'" placeholder="Ex: Ligar amanhã 14h"></div>'+
+            '</div>'+
+            '<div class="crm-field" style="margin-bottom:14px"><label>📝 Anotações</label><textarea id="nota-'+id+'" placeholder="Ex: Falei com o João, retornar na sexta...">'+(lead.anotacoes||'')+'</textarea></div>'+
+            '<button class="btn-save" onclick="saveCRMEdits(\''+id+'\')">💾 SALVAR ALTERAÇÕES</button>'+
+          '</div>'+
+        '</div>'+
+      '</div>'+
+    '</div>'+
+  '</div>';
+}
+
+// ════════════════════════════════════════
+// CRM ACTIONS
+// ════════════════════════════════════════
+function toggleCRMCard(id){var c=document.getElementById('crm-card-'+id);if(c)c.classList.toggle('open')}
+
+function setCRMStatus(id,status){
+  var crm=getCRM();if(!crm[id])return;
+  if(crm[id].status===status)return;
+  addTimelineEntry(id,{type:'status',status:status,text:'Status → '+statusLabel(status)});
+  updateCRMLead(id,{status:status,ultimo_contato:new Date().toISOString()});
+  saveStatus(id,status);
+  var card=document.querySelector('.lead-card[data-lead-id="'+id+'"]');
+  if(card){
+    card.setAttribute('data-current-status',status);
+    card.querySelectorAll('.status-btn').forEach(function(b){b.classList.toggle('active',b.dataset.status===status)});
+  }
+  renderCRM();
+}
+
+function saveCRMEdits(id){
+  var tent=parseInt(document.getElementById('tent-'+id)?.value)||0;
+  var prox=document.getElementById('prox-'+id)?.value||'';
+  var nota=document.getElementById('nota-'+id)?.value||'';
+  var crm=getCRM();var old=crm[id];if(!old)return;
+  if(nota&&nota!==old.anotacoes)addTimelineEntry(id,{type:'note',status:old.status,text:'📝 '+nota});
+  if(tent!==old.tentativas)addTimelineEntry(id,{type:'note',status:old.status,text:'🔁 Tentativas: '+tent});
+  if(prox&&prox!==old.proximo_passo)addTimelineEntry(id,{type:'note',status:old.status,text:'📅 '+prox});
+  updateCRMLead(id,{tentativas:tent,proximo_passo:prox,anotacoes:nota,ultimo_contato:new Date().toISOString()});
+  var btn=document.querySelector('#crm-card-'+id+' .btn-save');
+  if(btn){btn.textContent='✅ Salvo!';setTimeout(function(){btn.textContent='💾 SALVAR ALTERAÇÕES'},1500)}
+  renderCRM();
+  setTimeout(function(){var c=document.getElementById('crm-card-'+id);if(c)c.classList.add('open')},50);
+}
+
+function deleteLead(id){
+  if(!confirm('Remover este lead do pipeline?'))return;
+  var crm=getCRM();delete crm[id];saveCRM(crm);
+  var s=getStatuses();delete s[id];localStorage.setItem('sl_statuses',JSON.stringify(s));
+  var card=document.querySelector('.lead-card[data-lead-id="'+id+'"]');
+  if(card){
+    card.setAttribute('data-current-status','pendente');
+    card.querySelectorAll('.status-btn').forEach(function(b){b.classList.toggle('active',b.dataset.status==='pendente')});
+    var cb=document.getElementById('crm-btn-'+id);
+    if(cb){cb.textContent='+ Pipeline';cb.classList.remove('saved')}
+  }
+  updateStatusStats();
+  renderCRM();
+}
+
+// ════════════════════════════════════════
+// EXPORT
+// ════════════════════════════════════════
+function exportJSON(){
+  var crm=getCRM();
+  var blob=new Blob([JSON.stringify(crm,null,2)],{type:'application/json'});
+  var a=document.createElement('a');
+  a.href=URL.createObjectURL(blob);
+  a.download='solarleads_'+new Date().toISOString().slice(0,10)+'.json';
+  a.click();
+}
+
+function exportCSV(){
+  var crm=getCRM();
+  var leads=Object.values(crm);
+  if(!leads.length){alert('Nenhum lead no pipeline.');return}
+  var headers=['Nome','Cidade','Status','Telefone','Email','Site','Instagram','CNPJ','Tentativas','Próximo Passo','Anotações','Adicionado em'];
+  var rows=leads.map(function(l){
+    return[l.nome,l.cidade,statusLabel(l.status),l.telefone,l.email,l.site,l.instagram,l.cnpj,l.tentativas,l.proximo_passo,l.anotacoes,fmtDate(l.adicionado_em)]
+      .map(function(v){return'"'+(v||'').toString().replace(/"/g,'""')+'"'}).join(',');
+  });
+  var csv=headers.join(',')+'\n'+rows.join('\n');
+  var blob=new Blob(['\uFEFF'+csv],{type:'text/csv;charset=utf-8;'});
+  var a=document.createElement('a');
+  a.href=URL.createObjectURL(blob);
+  a.download='solarleads_'+new Date().toISOString().slice(0,10)+'.csv';
+  a.click();
+}
+
+function clearCRM(){
+  if(!confirm('Apagar todos os leads do pipeline? Esta ação não pode ser desfeita.'))return;
+  localStorage.removeItem('sl_crm');
+  localStorage.removeItem('sl_statuses');
+  _cache={};
+  updateCRMCount();
+  renderCRM();
+  document.querySelectorAll('.lead-card[data-lead-id]').forEach(function(card){
+    card.setAttribute('data-current-status','pendente');
+    card.querySelectorAll('.status-btn').forEach(function(b){b.classList.toggle('active',b.dataset.status==='pendente')});
+  });
+  document.querySelectorAll('.btn-crm').forEach(function(b){b.textContent='+ Pipeline';b.classList.remove('saved')});
+  updateStatusStats();
+}
+
+// ════════════════════════════════════════
+// UTILS
+// ════════════════════════════════════════
+function fmtDate(iso){
+  if(!iso)return'—';
+  var d=new Date(iso);
+  return d.toLocaleDateString('pt-BR')+' '+d.toLocaleTimeString('pt-BR',{hour:'2-digit',minute:'2-digit'});
+}
+
+// ════════════════════════════════════════
+// INIT
+// ════════════════════════════════════════
+document.addEventListener('DOMContentLoaded',function(){
+  updateCRMCount();
+  updateKeyBtn();
+  if(!getApiKey())openApiModal();
+});
+</script>
+</body>
+</html>
