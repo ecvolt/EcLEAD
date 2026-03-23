@@ -1,0 +1,1302 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>SolarLeads — Prospecção Inteligente</title>
+<link href="https://fonts.googleapis.com/css2?family=Bebas+Neue&family=DM+Sans:wght@300;400;500;700&family=JetBrains+Mono:wght@400;700&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --bg: #080c10;
+    --panel: #0d1117;
+    --border: #1c2a1c;
+    --green: #39ff14;
+    --green-dim: #1a7a08;
+    --green-glow: rgba(57,255,20,0.15);
+    --orange: #ff7c1a;
+    --text: #c8dcc8;
+    --muted: #4a6b4a;
+    --card: #0f1a0f;
+    --card-hover: #131f13;
+    --red: #ff4444;
+    --yellow: #ffd700;
+    --blue: #6ab0c8;
+  }
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+  body {
+    background: var(--bg);
+    color: var(--text);
+    font-family: 'DM Sans', sans-serif;
+    min-height: 100vh;
+    overflow-x: hidden;
+  }
+  body::before {
+    content: '';
+    position: fixed;
+    inset: 0;
+    background-image:
+      linear-gradient(rgba(57,255,20,0.03) 1px, transparent 1px),
+      linear-gradient(90deg, rgba(57,255,20,0.03) 1px, transparent 1px);
+    background-size: 40px 40px;
+    pointer-events: none;
+    z-index: 0;
+  }
+
+  /* ── HEADER ── */
+  header {
+    position: relative; z-index: 10;
+    border-bottom: 1px solid var(--border);
+    padding: 20px 40px;
+    display: flex; align-items: center; justify-content: space-between;
+    background: rgba(8,12,16,0.95);
+    backdrop-filter: blur(10px);
+  }
+  .logo {
+    font-family: 'Bebas Neue', sans-serif;
+    font-size: 28px; letter-spacing: 3px;
+    color: var(--green); text-shadow: 0 0 20px var(--green-dim);
+    display: flex; align-items: center; gap: 10px;
+  }
+  .logo-icon {
+    width: 32px; height: 32px;
+    background: var(--green);
+    clip-path: polygon(50% 0%, 100% 38%, 82% 100%, 18% 100%, 0% 38%);
+    box-shadow: 0 0 15px var(--green);
+  }
+  .badge {
+    font-family: 'JetBrains Mono', monospace; font-size: 10px;
+    background: var(--green-glow); border: 1px solid var(--green-dim);
+    color: var(--green); padding: 4px 10px; border-radius: 2px; letter-spacing: 2px;
+  }
+
+  /* ── TABS ── */
+  .tabs-nav {
+    position: relative; z-index: 9;
+    display: flex; gap: 0;
+    border-bottom: 1px solid var(--border);
+    background: rgba(8,12,16,0.95);
+    padding: 0 40px;
+  }
+  .tab-btn {
+    font-family: 'JetBrains Mono', monospace; font-size: 11px;
+    letter-spacing: 2px; text-transform: uppercase;
+    padding: 14px 24px; border: none; background: transparent;
+    color: var(--muted); cursor: pointer;
+    border-bottom: 2px solid transparent;
+    transition: all 0.2s; position: relative; top: 1px;
+  }
+  .tab-btn:hover { color: var(--text); }
+  .tab-btn.active { color: var(--green); border-bottom-color: var(--green); }
+  .tab-btn .tab-count {
+    display: inline-block; margin-left: 6px;
+    background: var(--green-glow); border: 1px solid var(--green-dim);
+    color: var(--green); font-size: 9px; padding: 1px 6px; border-radius: 10px;
+  }
+
+  .tab-panel { display: none; }
+  .tab-panel.active { display: block; }
+
+  /* ── MAIN ── */
+  main {
+    position: relative; z-index: 1;
+    max-width: 1100px; margin: 0 auto;
+    padding: 50px 24px 80px;
+  }
+
+  /* ── HERO ── */
+  .hero { text-align: center; margin-bottom: 50px; }
+  .hero h1 {
+    font-family: 'Bebas Neue', sans-serif;
+    font-size: clamp(48px, 8vw, 90px);
+    letter-spacing: 4px; line-height: 0.9; color: #fff; margin-bottom: 16px;
+  }
+  .hero h1 span { color: var(--green); text-shadow: 0 0 30px var(--green-dim); }
+  .hero p { font-size: 15px; color: var(--muted); max-width: 520px; margin: 0 auto; line-height: 1.7; }
+
+  /* ── SEARCH PANEL ── */
+  .search-panel {
+    background: var(--panel); border: 1px solid var(--border);
+    border-radius: 4px; padding: 30px; margin-bottom: 40px;
+    position: relative; overflow: hidden;
+  }
+  .search-panel::before {
+    content: ''; position: absolute; top: 0; left: 0; right: 0; height: 2px;
+    background: linear-gradient(90deg, transparent, var(--green), transparent);
+  }
+  .search-grid { display: grid; grid-template-columns: 1fr 1fr auto; gap: 16px; align-items: end; }
+  .search-grid-4 { display: grid; grid-template-columns: 1fr 1fr 1fr auto; gap: 16px; align-items: end; }
+  @media (max-width: 860px) { .search-grid-4 { grid-template-columns: 1fr 1fr; } }
+  @media (max-width: 500px) { .search-grid-4 { grid-template-columns: 1fr; } }
+  .city-wrapper { position: relative; }
+  .city-loading {
+    position: absolute; inset: 0; background: var(--bg);
+    border: 1px solid var(--border); border-radius: 3px;
+    display: flex; align-items: center; gap: 8px;
+    padding: 12px 16px; font-size: 12px; color: var(--muted);
+    font-family: 'JetBrains Mono', monospace; pointer-events: none;
+  }
+  .city-loading.hidden { display: none; }
+  select:disabled { opacity: 0.5; cursor: not-allowed; }
+  label {
+    display: block; font-family: 'JetBrains Mono', monospace;
+    font-size: 10px; letter-spacing: 2px; color: var(--green);
+    text-transform: uppercase; margin-bottom: 8px;
+  }
+  input, select, textarea {
+    width: 100%; background: var(--bg); border: 1px solid var(--border);
+    border-radius: 3px; color: var(--text); font-family: 'DM Sans', sans-serif;
+    font-size: 14px; padding: 12px 16px; outline: none;
+    transition: border-color 0.2s, box-shadow 0.2s;
+  }
+  input:focus, select:focus, textarea:focus {
+    border-color: var(--green-dim); box-shadow: 0 0 0 3px var(--green-glow);
+  }
+  select option { background: #111; }
+  textarea { resize: vertical; min-height: 70px; line-height: 1.5; }
+
+  .btn-search {
+    background: var(--green); color: #000; border: none; border-radius: 3px;
+    font-family: 'Bebas Neue', sans-serif; font-size: 18px; letter-spacing: 2px;
+    padding: 12px 32px; cursor: pointer; transition: all 0.2s; white-space: nowrap;
+  }
+  .btn-search:hover { background: #5fff30; transform: translateY(-1px); box-shadow: 0 6px 20px rgba(57,255,20,0.3); }
+  .btn-search:disabled { opacity: 0.5; cursor: not-allowed; transform: none; }
+
+  /* ── STATUS BAR ── */
+  #status-bar {
+    font-family: 'JetBrains Mono', monospace; font-size: 12px; color: var(--green);
+    background: var(--green-glow); border: 1px solid var(--green-dim);
+    border-radius: 3px; padding: 12px 16px; margin-bottom: 24px;
+    display: flex; align-items: center; gap: 10px;
+  }
+  #status-bar.hidden { display: none !important; }
+  .dot-anim { display: inline-flex; gap: 4px; }
+  .dot-anim span {
+    width: 6px; height: 6px; background: var(--green); border-radius: 50%;
+    animation: pulse-dot 1.2s ease-in-out infinite;
+  }
+  .dot-anim span:nth-child(2) { animation-delay: 0.2s; }
+  .dot-anim span:nth-child(3) { animation-delay: 0.4s; }
+  @keyframes pulse-dot {
+    0%, 80%, 100% { opacity: 0.2; transform: scale(0.8); }
+    40% { opacity: 1; transform: scale(1.2); }
+  }
+
+  /* ── STATS STRIP ── */
+  #stats-strip { display: none; grid-template-columns: repeat(6, 1fr); gap: 12px; margin-bottom: 28px; }
+  #stats-strip.visible { display: grid; }
+  .stat-card { background: var(--panel); border: 1px solid var(--border); border-radius: 3px; padding: 16px; text-align: center; }
+  .stat-num { font-family: 'Bebas Neue', sans-serif; font-size: 36px; color: var(--green); line-height: 1; text-shadow: 0 0 15px var(--green-dim); }
+  .stat-label { font-size: 10px; color: var(--muted); font-family: 'JetBrains Mono', monospace; letter-spacing: 1px; margin-top: 4px; text-transform: uppercase; }
+
+  /* ── LEAD CARDS ── */
+  #results { display: flex; flex-direction: column; gap: 14px; }
+  .lead-card {
+    background: var(--card); border: 1px solid var(--border); border-radius: 4px;
+    padding: 24px; transition: all 0.2s; animation: slideUp 0.4s ease backwards;
+    position: relative; overflow: hidden;
+  }
+  .lead-card:hover { background: var(--card-hover); border-color: var(--green-dim); transform: translateX(3px); }
+  .lead-card::before { content: ''; position: absolute; left: 0; top: 0; bottom: 0; width: 3px; }
+  .lead-card.score-high::before { background: var(--green); box-shadow: 0 0 10px var(--green); }
+  .lead-card.score-mid::before { background: var(--yellow); }
+  .lead-card.score-low::before { background: var(--orange); }
+  @keyframes slideUp {
+    from { opacity: 0; transform: translateY(16px); }
+    to { opacity: 1; transform: translateY(0); }
+  }
+  .card-top { display: flex; justify-content: space-between; align-items: flex-start; gap: 16px; margin-bottom: 12px; flex-wrap: wrap; }
+  .company-name { font-family: 'Bebas Neue', sans-serif; font-size: 22px; letter-spacing: 1px; color: #fff; line-height: 1; }
+  .score-badge { font-family: 'JetBrains Mono', monospace; font-size: 11px; font-weight: 700; padding: 5px 12px; border-radius: 2px; letter-spacing: 1px; white-space: nowrap; }
+  .score-high .score-badge { background: rgba(57,255,20,0.15); border: 1px solid var(--green); color: var(--green); }
+  .score-mid .score-badge { background: rgba(255,215,0,0.1); border: 1px solid var(--yellow); color: var(--yellow); }
+  .score-low .score-badge { background: rgba(255,124,26,0.1); border: 1px solid var(--orange); color: var(--orange); }
+  .card-meta { display: flex; flex-wrap: wrap; gap: 16px; margin-bottom: 14px; }
+  .meta-item { display: flex; align-items: center; gap: 6px; font-size: 13px; color: var(--muted); }
+  .meta-item .icon { font-size: 14px; }
+  .meta-item a { color: var(--text); text-decoration: none; border-bottom: 1px solid var(--border); transition: color 0.2s; }
+  .meta-item a:hover { color: var(--green); }
+  .meta-item.has-value .icon { color: var(--green); }
+  .meta-item.no-value { opacity: 0.4; }
+  .card-reason { font-size: 13px; color: #7a9b7a; line-height: 1.6; border-top: 1px solid var(--border); padding-top: 12px; margin-top: 4px; }
+  .card-reason strong { color: var(--green); font-weight: 500; }
+  .card-pitch { font-size: 13px; color: #8abfdd; line-height: 1.6; border: 1px solid rgba(106,176,200,0.2); background: rgba(106,176,200,0.05); border-radius: 3px; padding: 12px 14px; margin-top: 10px; }
+  .pitch-label { display: block; font-family: 'JetBrains Mono', monospace; font-size: 9px; letter-spacing: 2px; color: #6ab0c8; text-transform: uppercase; margin-bottom: 6px; font-weight: 700; }
+  .tag-list { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 12px; }
+  .tag { font-family: 'JetBrains Mono', monospace; font-size: 9px; letter-spacing: 1px; padding: 3px 8px; border-radius: 2px; text-transform: uppercase; background: rgba(57,255,20,0.08); border: 1px solid rgba(57,255,20,0.2); color: var(--green); }
+  .tag.negative { background: rgba(255,68,68,0.08); border-color: rgba(255,68,68,0.2); color: var(--red); }
+  .empty-state { text-align: center; padding: 60px 20px; color: var(--muted); }
+  .empty-state .big-icon { font-size: 48px; margin-bottom: 16px; }
+  .empty-state h3 { font-family: 'Bebas Neue', sans-serif; font-size: 24px; letter-spacing: 2px; color: #3a5a3a; margin-bottom: 8px; }
+  .error-msg { background: rgba(255,68,68,0.1); border: 1px solid rgba(255,68,68,0.3); color: #ff8888; border-radius: 3px; padding: 14px 18px; font-size: 13px; margin-bottom: 20px; }
+
+  /* ── STATUS BUTTONS (search results) ── */
+  .status-bar { display: flex; align-items: center; gap: 8px; margin-top: 16px; padding-top: 14px; border-top: 1px solid var(--border); flex-wrap: wrap; }
+  .status-label { font-family: 'JetBrains Mono', monospace; font-size: 9px; letter-spacing: 2px; color: var(--muted); text-transform: uppercase; margin-right: 4px; white-space: nowrap; }
+  .status-btn { font-family: 'JetBrains Mono', monospace; font-size: 10px; letter-spacing: 1px; padding: 5px 12px; border-radius: 2px; border: 1px solid transparent; cursor: pointer; background: transparent; transition: all 0.15s; white-space: nowrap; }
+  .status-btn:hover { transform: translateY(-1px); }
+  .status-btn[data-status="pendente"] { border-color: #3a5a6a; color: #6ab0c8; }
+  .status-btn[data-status="pendente"]:hover, .status-btn[data-status="pendente"].active { background: rgba(106,176,200,0.15); border-color: #6ab0c8; color: #a8d8ea; box-shadow: 0 0 10px rgba(106,176,200,0.2); }
+  .status-btn[data-status="nao_quis"] { border-color: #5a2a2a; color: #c86a6a; }
+  .status-btn[data-status="nao_quis"]:hover, .status-btn[data-status="nao_quis"].active { background: rgba(200,106,106,0.15); border-color: #c86a6a; color: #f0aaaa; box-shadow: 0 0 10px rgba(200,106,106,0.2); }
+  .status-btn[data-status="reuniao"] { border-color: #2a4a2a; color: var(--green); }
+  .status-btn[data-status="reuniao"]:hover, .status-btn[data-status="reuniao"].active { background: var(--green-glow); border-color: var(--green); color: var(--green); box-shadow: 0 0 12px rgba(57,255,20,0.25); }
+  .lead-card[data-current-status="nao_quis"] { opacity: 0.55; filter: grayscale(0.4); }
+  .lead-card[data-current-status="reuniao"] { border-color: var(--green-dim) !important; box-shadow: 0 0 0 1px var(--green-dim), inset 0 0 30px rgba(57,255,20,0.04); }
+  .lead-card[data-current-status="reuniao"]::after { content: '✅ CONVERTIDO'; position: absolute; top: 12px; right: 16px; font-family: 'JetBrains Mono', monospace; font-size: 9px; letter-spacing: 2px; color: var(--green); background: var(--green-glow); border: 1px solid var(--green-dim); padding: 3px 8px; border-radius: 2px; }
+
+  /* ── FILTER BAR ── */
+  .filter-bar { display: none; align-items: center; gap: 8px; margin-bottom: 20px; flex-wrap: wrap; }
+  .filter-bar.visible { display: flex; }
+  .filter-bar span { font-family: 'JetBrains Mono', monospace; font-size: 10px; color: var(--muted); letter-spacing: 1px; text-transform: uppercase; margin-right: 4px; }
+  .filter-btn { font-family: 'JetBrains Mono', monospace; font-size: 10px; padding: 5px 14px; border-radius: 2px; border: 1px solid var(--border); background: transparent; color: var(--muted); cursor: pointer; letter-spacing: 1px; transition: all 0.15s; }
+  .filter-btn:hover, .filter-btn.active { border-color: var(--green-dim); color: var(--green); background: var(--green-glow); }
+
+  /* ── SAVE TO CRM BUTTON ── */
+  .btn-save-crm {
+    font-family: 'JetBrains Mono', monospace; font-size: 10px; letter-spacing: 1px;
+    padding: 5px 14px; border-radius: 2px; border: 1px solid var(--green-dim);
+    background: var(--green-glow); color: var(--green); cursor: pointer;
+    transition: all 0.15s; white-space: nowrap;
+  }
+  .btn-save-crm:hover { background: rgba(57,255,20,0.25); }
+  .btn-save-crm.saved { border-color: var(--muted); background: transparent; color: var(--muted); cursor: default; }
+
+  /* ── CRM PAGE ── */
+  .crm-header {
+    display: flex; justify-content: space-between; align-items: center;
+    margin-bottom: 32px; flex-wrap: wrap; gap: 16px;
+  }
+  .crm-title { font-family: 'Bebas Neue', sans-serif; font-size: 48px; letter-spacing: 3px; color: #fff; line-height: 1; }
+  .crm-title span { color: var(--green); text-shadow: 0 0 20px var(--green-dim); }
+
+  .crm-actions { display: flex; gap: 10px; flex-wrap: wrap; }
+  .btn-outline {
+    font-family: 'JetBrains Mono', monospace; font-size: 10px; letter-spacing: 2px;
+    padding: 8px 18px; border-radius: 2px; border: 1px solid var(--border);
+    background: transparent; color: var(--muted); cursor: pointer; transition: all 0.2s;
+  }
+  .btn-outline:hover { border-color: var(--green-dim); color: var(--green); background: var(--green-glow); }
+  .btn-outline.danger:hover { border-color: var(--red); color: var(--red); background: rgba(255,68,68,0.08); }
+
+  /* CRM Stats */
+  .crm-stats { display: grid; grid-template-columns: repeat(4, 1fr); gap: 12px; margin-bottom: 28px; }
+  .crm-stat { background: var(--panel); border: 1px solid var(--border); border-radius: 3px; padding: 20px; text-align: center; }
+  .crm-stat-num { font-family: 'Bebas Neue', sans-serif; font-size: 42px; line-height: 1; }
+  .crm-stat-num.c-blue { color: var(--blue); text-shadow: 0 0 15px rgba(106,176,200,0.4); }
+  .crm-stat-num.c-red { color: var(--red); text-shadow: 0 0 15px rgba(255,68,68,0.3); }
+  .crm-stat-num.c-green { color: var(--green); text-shadow: 0 0 15px var(--green-dim); }
+  .crm-stat-num.c-yellow { color: var(--yellow); text-shadow: 0 0 15px rgba(255,215,0,0.3); }
+  .crm-stat-label { font-family: 'JetBrains Mono', monospace; font-size: 9px; letter-spacing: 1px; color: var(--muted); margin-top: 6px; text-transform: uppercase; }
+
+  /* CRM Filter */
+  .crm-filter { display: flex; gap: 8px; margin-bottom: 20px; flex-wrap: wrap; align-items: center; }
+  .crm-filter span { font-family: 'JetBrains Mono', monospace; font-size: 10px; color: var(--muted); letter-spacing: 1px; text-transform: uppercase; }
+  .crm-search { flex: 1; min-width: 200px; max-width: 320px; }
+  .crm-search input { padding: 8px 14px; font-size: 13px; }
+
+  /* CRM Cards */
+  .crm-list { display: flex; flex-direction: column; gap: 12px; }
+
+  .crm-card {
+    background: var(--card); border: 1px solid var(--border); border-radius: 4px;
+    overflow: hidden; position: relative;
+    transition: border-color 0.2s;
+  }
+  .crm-card::before { content: ''; position: absolute; left: 0; top: 0; bottom: 0; width: 3px; }
+  .crm-card[data-status="pendente"]::before { background: var(--blue); }
+  .crm-card[data-status="nao_quis"]::before { background: var(--red); }
+  .crm-card[data-status="reuniao"]::before { background: var(--green); box-shadow: 0 0 8px var(--green); }
+  .crm-card[data-status="reuniao"] { border-color: var(--green-dim); }
+
+  .crm-card-head {
+    display: flex; justify-content: space-between; align-items: center;
+    padding: 16px 20px; cursor: pointer; gap: 12px; flex-wrap: wrap;
+    transition: background 0.15s;
+  }
+  .crm-card-head:hover { background: var(--card-hover); }
+
+  .crm-card-left { display: flex; flex-direction: column; gap: 4px; }
+  .crm-company { font-family: 'Bebas Neue', sans-serif; font-size: 20px; letter-spacing: 1px; color: #fff; }
+  .crm-meta-row { display: flex; gap: 14px; flex-wrap: wrap; }
+  .crm-meta-chip { font-size: 12px; color: var(--muted); display: flex; align-items: center; gap: 4px; }
+  .crm-meta-chip.has { color: var(--text); }
+
+  .crm-card-right { display: flex; align-items: center; gap: 12px; flex-shrink: 0; }
+
+  .crm-status-pill {
+    font-family: 'JetBrains Mono', monospace; font-size: 9px;
+    letter-spacing: 2px; text-transform: uppercase;
+    padding: 4px 10px; border-radius: 2px; border: 1px solid;
+  }
+  .crm-status-pill.pendente { border-color: var(--blue); color: var(--blue); background: rgba(106,176,200,0.1); }
+  .crm-status-pill.nao_quis { border-color: var(--red); color: var(--red); background: rgba(255,68,68,0.1); }
+  .crm-status-pill.reuniao { border-color: var(--green); color: var(--green); background: var(--green-glow); }
+
+  .crm-attempts { font-family: 'JetBrains Mono', monospace; font-size: 11px; color: var(--muted); }
+  .crm-last-contact { font-size: 11px; color: var(--muted); white-space: nowrap; }
+
+  .chevron { color: var(--muted); font-size: 14px; transition: transform 0.2s; }
+  .crm-card.open .chevron { transform: rotate(180deg); }
+
+  /* CRM Card Body (expandable) */
+  .crm-card-body { display: none; border-top: 1px solid var(--border); padding: 20px; }
+  .crm-card.open .crm-card-body { display: block; }
+
+  .crm-body-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 20px; }
+  @media (max-width: 700px) { .crm-body-grid { grid-template-columns: 1fr; } }
+
+  .crm-section-title {
+    font-family: 'JetBrains Mono', monospace; font-size: 9px; letter-spacing: 2px;
+    color: var(--green); text-transform: uppercase; margin-bottom: 10px; font-weight: 700;
+  }
+
+  .crm-info-list { display: flex; flex-direction: column; gap: 6px; }
+  .crm-info-row { display: flex; gap: 8px; font-size: 13px; }
+  .crm-info-row .lbl { color: var(--muted); min-width: 80px; flex-shrink: 0; }
+  .crm-info-row .val { color: var(--text); }
+  .crm-info-row .val a { color: var(--blue); text-decoration: none; }
+  .crm-info-row .val a:hover { color: var(--green); }
+
+  /* CRM Edit section */
+  .crm-edit-section { margin-top: 20px; }
+  .crm-edit-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; margin-bottom: 14px; }
+  @media (max-width: 700px) { .crm-edit-grid { grid-template-columns: 1fr; } }
+
+  .crm-field label { font-size: 9px; }
+  .crm-field input, .crm-field textarea, .crm-field select {
+    padding: 9px 12px; font-size: 13px;
+  }
+
+  .crm-status-row { display: flex; gap: 8px; margin-bottom: 14px; flex-wrap: wrap; }
+  .crm-status-select {
+    font-family: 'JetBrains Mono', monospace; font-size: 10px; letter-spacing: 1px;
+    padding: 7px 14px; border-radius: 2px; border: 1px solid transparent;
+    cursor: pointer; background: transparent; transition: all 0.15s;
+  }
+  .crm-status-select[value="pendente"] { border-color: #3a5a6a; color: var(--blue); }
+  .crm-status-select[value="nao_quis"] { border-color: #5a2a2a; color: #c86a6a; }
+  .crm-status-select[value="reuniao"] { border-color: #2a4a2a; color: var(--green); }
+  .crm-status-select.active-pendente, .crm-status-select[value="pendente"]:hover { background: rgba(106,176,200,0.15); border-color: var(--blue); }
+  .crm-status-select.active-nao_quis, .crm-status-select[value="nao_quis"]:hover { background: rgba(200,106,106,0.15); border-color: #c86a6a; }
+  .crm-status-select.active-reuniao, .crm-status-select[value="reuniao"]:hover { background: var(--green-glow); border-color: var(--green); }
+
+  .btn-save-note {
+    font-family: 'JetBrains Mono', monospace; font-size: 10px; letter-spacing: 2px;
+    padding: 9px 20px; border-radius: 2px; border: 1px solid var(--green-dim);
+    background: var(--green-glow); color: var(--green); cursor: pointer; transition: all 0.2s;
+  }
+  .btn-save-note:hover { background: rgba(57,255,20,0.25); }
+
+  /* Timeline */
+  .crm-timeline { margin-top: 16px; }
+  .timeline-entry {
+    display: flex; gap: 12px; padding: 10px 0;
+    border-bottom: 1px solid rgba(28,42,28,0.5); font-size: 13px;
+  }
+  .timeline-entry:last-child { border-bottom: none; }
+  .timeline-dot { width: 8px; height: 8px; border-radius: 50%; flex-shrink: 0; margin-top: 4px; }
+  .timeline-dot.pendente { background: var(--blue); }
+  .timeline-dot.nao_quis { background: var(--red); }
+  .timeline-dot.reuniao { background: var(--green); }
+  .timeline-dot.note { background: var(--yellow); }
+  .timeline-text { color: var(--text); flex: 1; line-height: 1.5; }
+  .timeline-time { color: var(--muted); font-size: 11px; white-space: nowrap; font-family: 'JetBrains Mono', monospace; }
+
+  .no-crm-state { text-align: center; padding: 80px 20px; color: var(--muted); }
+  .no-crm-state .big-icon { font-size: 56px; margin-bottom: 20px; }
+  .no-crm-state h3 { font-family: 'Bebas Neue', sans-serif; font-size: 28px; letter-spacing: 2px; color: #3a5a3a; margin-bottom: 10px; }
+  .no-crm-state p { font-size: 14px; line-height: 1.7; max-width: 400px; margin: 0 auto; }
+
+  /* ── RESPONSIVE ── */
+  @media (max-width: 640px) {
+    .search-grid { grid-template-columns: 1fr; }
+    header, .tabs-nav { padding-left: 20px; padding-right: 20px; }
+    main { padding: 30px 16px 60px; }
+    #stats-strip { grid-template-columns: repeat(2, 1fr); }
+    .crm-stats { grid-template-columns: repeat(2, 1fr); }
+    .crm-body-grid { grid-template-columns: 1fr; }
+  }
+
+  /* ── API KEY MODAL ── */
+  .modal-overlay {
+    display: none; position: fixed; inset: 0; z-index: 1000;
+    background: rgba(0,0,0,0.88); backdrop-filter: blur(4px);
+    align-items: center; justify-content: center;
+  }
+  .modal-overlay.visible { display: flex; }
+  .modal {
+    background: var(--panel); border: 1px solid var(--border);
+    border-radius: 4px; padding: 36px; max-width: 500px; width: 92%;
+    position: relative;
+  }
+  .modal::before {
+    content: ''; position: absolute; top: 0; left: 0; right: 0; height: 2px;
+    background: linear-gradient(90deg, transparent, var(--green), transparent);
+  }
+  .modal h2 { font-family: 'Bebas Neue', sans-serif; font-size: 30px; letter-spacing: 2px; color: #fff; margin-bottom: 8px; }
+  .modal h2 span { color: var(--green); }
+  .modal p { font-size: 13px; color: var(--muted); line-height: 1.7; margin-bottom: 20px; }
+  .modal p a { color: var(--blue); text-decoration: none; }
+  .modal p a:hover { color: var(--green); }
+  .modal-row { display: flex; gap: 10px; }
+  .modal-row input { font-family: 'JetBrains Mono', monospace; font-size: 12px; letter-spacing: 1px; flex: 1; }
+  .btn-modal-save {
+    background: var(--green); color: #000; border: none; border-radius: 3px;
+    font-family: 'Bebas Neue', sans-serif; font-size: 17px; letter-spacing: 2px;
+    padding: 0 22px; cursor: pointer; white-space: nowrap; transition: all 0.2s; flex-shrink: 0;
+  }
+  .btn-modal-save:hover { background: #5fff30; }
+  .modal-warn { font-family: 'JetBrains Mono', monospace; font-size: 10px; color: var(--orange); margin-top: 12px; line-height: 1.6; }
+  .key-btn {
+    font-family: 'JetBrains Mono', monospace; font-size: 10px; letter-spacing: 1px;
+    padding: 5px 12px; border-radius: 2px; border: 1px solid; cursor: pointer;
+    background: transparent; transition: all 0.2s; white-space: nowrap;
+  }
+  .key-btn.ok { border-color: var(--green-dim); color: var(--green); }
+  .key-btn.missing { border-color: var(--red); color: var(--red); animation: blink 1.5s ease-in-out infinite; }
+  @keyframes blink { 0%,100%{opacity:1} 50%{opacity:0.4} }
+</style>
+</head>
+<body>
+
+<!-- ── API KEY MODAL ── -->
+<div class="modal-overlay" id="api-modal">
+  <div class="modal">
+    <h2>🔑 CHAVE <span>API</span></h2>
+    <p>Insira sua chave da Anthropic para ativar a busca com IA.<br>
+    Ela fica salva <strong style="color:var(--text)">só no seu navegador</strong> — nunca aparece no código ou no GitHub.<br><br>
+    Não tem uma chave? <a href="https://console.anthropic.com" target="_blank">console.anthropic.com →</a></p>
+    <div class="modal-row">
+      <input type="password" id="api-key-input" placeholder="sk-ant-api03-..." autocomplete="off"
+        onkeydown="if(event.key==='Enter') saveApiKey()">
+      <button class="btn-modal-save" onclick="saveApiKey()">SALVAR</button>
+    </div>
+    <div class="modal-warn">⚠️ Nunca publique sua chave em repositórios públicos.</div>
+  </div>
+</div>
+
+<header>
+  <div class="logo">
+    <div class="logo-icon"></div>
+    SOLAR<span style="color:#fff">LEADS</span>
+  </div>
+  <div style="display:flex;align-items:center;gap:12px">
+    <button class="key-btn missing" id="key-btn" onclick="openApiModal()">🔑 SEM CHAVE</button>
+    <div class="badge">⚡ PROSPECÇÃO IA</div>
+  </div>
+</header>
+
+<nav class="tabs-nav">
+  <button class="tab-btn active" onclick="switchTab('busca', this)">🔍 Buscar Leads</button>
+  <button class="tab-btn" id="crm-tab-btn" onclick="switchTab('crm', this)">📋 CRM <span class="tab-count" id="crm-count">0</span></button>
+</nav>
+
+<!-- ═══════════════ TAB: BUSCA ═══════════════ -->
+<div id="tab-busca" class="tab-panel active">
+<main>
+  <div class="hero">
+    <h1>ENCONTRE<br><span>LEADS QUENTES</span></h1>
+    <p>Empresas de energia solar que precisam de uma agência de marketing — com Instagram e site identificados automaticamente.</p>
+  </div>
+
+  <div class="search-panel">
+    <div class="search-grid">
+      <div>
+        <label>🗺️ Estado</label>
+        <select id="city">
+          <option value="">Selecione o estado...</option>
+          <option value="Acre, AC">Acre (AC)</option>
+          <option value="Alagoas, AL">Alagoas (AL)</option>
+          <option value="Amapá, AP">Amapá (AP)</option>
+          <option value="Amazonas, AM">Amazonas (AM)</option>
+          <option value="Bahia, BA">Bahia (BA)</option>
+          <option value="Ceará, CE">Ceará (CE)</option>
+          <option value="Distrito Federal, DF">Distrito Federal (DF)</option>
+          <option value="Espírito Santo, ES">Espírito Santo (ES)</option>
+          <option value="Goiás, GO">Goiás (GO)</option>
+          <option value="Maranhão, MA">Maranhão (MA)</option>
+          <option value="Mato Grosso, MT">Mato Grosso (MT)</option>
+          <option value="Mato Grosso do Sul, MS">Mato Grosso do Sul (MS)</option>
+          <option value="Minas Gerais, MG">Minas Gerais (MG)</option>
+          <option value="Pará, PA">Pará (PA)</option>
+          <option value="Paraíba, PB">Paraíba (PB)</option>
+          <option value="Paraná, PR">Paraná (PR)</option>
+          <option value="Pernambuco, PE">Pernambuco (PE)</option>
+          <option value="Piauí, PI">Piauí (PI)</option>
+          <option value="Rio de Janeiro, RJ">Rio de Janeiro (RJ)</option>
+          <option value="Rio Grande do Norte, RN">Rio Grande do Norte (RN)</option>
+          <option value="Rio Grande do Sul, RS">Rio Grande do Sul (RS)</option>
+          <option value="Rondônia, RO">Rondônia (RO)</option>
+          <option value="Roraima, RR">Roraima (RR)</option>
+          <option value="Santa Catarina, SC">Santa Catarina (SC)</option>
+          <option value="São Paulo, SP">São Paulo (SP)</option>
+          <option value="Sergipe, SE">Sergipe (SE)</option>
+          <option value="Tocantins, TO">Tocantins (TO)</option>
+        </select>
+      </div>
+      <div>
+        <label>🎯 Foco da busca</label>
+        <select id="focus">
+          <option value="instaladora solar">Instaladoras Solares</option>
+          <option value="distribuidora energia solar">Distribuidoras</option>
+          <option value="empresa energia solar">Empresas de Energia Solar</option>
+          <option value="integrador solar">Integradores Solares</option>
+          <option value="consultoria energia solar">Consultorias</option>
+        </select>
+      </div>
+      <div>
+        <button class="btn-search" id="btn-search" onclick="searchLeads()">🔍 BUSCAR LEADS</button>
+      </div>
+    </div>
+  </div>
+
+  <div id="status-bar" class="hidden">
+    <div class="dot-anim"><span></span><span></span><span></span></div>
+    <span id="status-text">Buscando empresas...</span>
+  </div>
+
+  <div id="error-container"></div>
+
+  <div id="stats-strip">
+    <div class="stat-card"><div class="stat-num" id="stat-total">0</div><div class="stat-label">Leads Encontrados</div></div>
+    <div class="stat-card"><div class="stat-num" id="stat-high">0</div><div class="stat-label">Alta Qualificação</div></div>
+    <div class="stat-card"><div class="stat-num" id="stat-pendente">0</div><div class="stat-label">⏳ Pendentes</div></div>
+    <div class="stat-card"><div class="stat-num" id="stat-reuniao" style="color:#39ff14">0</div><div class="stat-label">✅ Reuniões</div></div>
+    <div class="stat-card"><div class="stat-num" id="stat-instagram">0</div><div class="stat-label">Com Instagram</div></div>
+    <div class="stat-card"><div class="stat-num" id="stat-no-site">0</div><div class="stat-label">Sem Site</div></div>
+  </div>
+
+  <div class="filter-bar" id="filter-bar">
+    <span>FILTRAR:</span>
+    <button class="filter-btn active" data-filter="todos" onclick="filterLeads('todos', this)">Todos</button>
+    <button class="filter-btn" data-filter="pendente" onclick="filterLeads('pendente', this)">⏳ Pendente</button>
+    <button class="filter-btn" data-filter="nao_quis" onclick="filterLeads('nao_quis', this)">❌ Não quis</button>
+    <button class="filter-btn" data-filter="reuniao" onclick="filterLeads('reuniao', this)">✅ Converteu em reunião</button>
+  </div>
+
+  <div id="results">
+    <div class="empty-state">
+      <div class="big-icon">⚡</div>
+      <h3>PRONTO PARA PROSPECTAR</h3>
+      <p>Informe a cidade e clique em Buscar Leads para encontrar empresas qualificadas.</p>
+    </div>
+  </div>
+</main>
+</div>
+
+<!-- ═══════════════ TAB: CRM ═══════════════ -->
+<div id="tab-crm" class="tab-panel">
+<main>
+  <div class="crm-header">
+    <div>
+      <div class="crm-title">PIPELINE<br><span>DE LEADS</span></div>
+    </div>
+    <div class="crm-actions">
+      <button class="btn-outline" onclick="exportCRM()">⬇ Exportar JSON</button>
+      <button class="btn-outline danger" onclick="clearCRM()">🗑 Limpar tudo</button>
+    </div>
+  </div>
+
+  <div class="crm-stats">
+    <div class="crm-stat"><div class="crm-stat-num c-yellow" id="crm-stat-total">0</div><div class="crm-stat-label">Total no CRM</div></div>
+    <div class="crm-stat"><div class="crm-stat-num c-blue" id="crm-stat-pendente">0</div><div class="crm-stat-label">⏳ Pendentes</div></div>
+    <div class="crm-stat"><div class="crm-stat-num c-red" id="crm-stat-nao_quis">0</div><div class="crm-stat-label">❌ Não quiseram</div></div>
+    <div class="crm-stat"><div class="crm-stat-num c-green" id="crm-stat-reuniao">0</div><div class="crm-stat-label">✅ Reuniões</div></div>
+  </div>
+
+  <div class="crm-filter">
+    <span>Filtrar:</span>
+    <button class="filter-btn active" data-crm-filter="todos" onclick="filterCRM('todos',this)">Todos</button>
+    <button class="filter-btn" data-crm-filter="pendente" onclick="filterCRM('pendente',this)">⏳ Pendente</button>
+    <button class="filter-btn" data-crm-filter="nao_quis" onclick="filterCRM('nao_quis',this)">❌ Não quis</button>
+    <button class="filter-btn" data-crm-filter="reuniao" onclick="filterCRM('reuniao',this)">✅ Reunião</button>
+    <div class="crm-search">
+      <input type="text" placeholder="🔎 Buscar empresa..." oninput="filterCRMSearch(this.value)">
+    </div>
+  </div>
+
+  <div class="crm-list" id="crm-list"></div>
+</main>
+</div>
+
+<script>
+// ════════════════════════════════════════
+// TABS
+// ════════════════════════════════════════
+function switchTab(tab, btn) {
+  document.querySelectorAll('.tab-panel').forEach(p => p.classList.remove('active'));
+  document.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('active'));
+  document.getElementById('tab-' + tab).classList.add('active');
+  btn.classList.add('active');
+  if (tab === 'crm') renderCRM();
+}
+
+// ════════════════════════════════════════
+// CRM STORAGE
+// ════════════════════════════════════════
+function getCRM() {
+  try { return JSON.parse(localStorage.getItem('solarleads_crm') || '{}'); } catch { return {}; }
+}
+function saveCRM(data) {
+  localStorage.setItem('solarleads_crm', JSON.stringify(data));
+  updateCRMCount();
+}
+
+function updateCRMCount() {
+  const crm = getCRM();
+  const count = Object.keys(crm).length;
+  document.getElementById('crm-count').textContent = count;
+}
+
+function addLeadToCRM(lead, leadId) {
+  const crm = getCRM();
+  if (crm[leadId]) return false; // already exists
+  crm[leadId] = {
+    ...lead,
+    leadId,
+    status: 'pendente',
+    tentativas: 0,
+    proximo_passo: '',
+    anotacoes: '',
+    timeline: [{
+      type: 'added',
+      status: 'pendente',
+      text: 'Lead adicionado ao CRM',
+      time: new Date().toISOString()
+    }],
+    adicionado_em: new Date().toISOString()
+  };
+  saveCRM(crm);
+  return true;
+}
+
+function updateCRMLead(leadId, fields) {
+  const crm = getCRM();
+  if (!crm[leadId]) return;
+  Object.assign(crm[leadId], fields);
+  saveCRM(crm);
+}
+
+function addTimelineEntry(leadId, entry) {
+  const crm = getCRM();
+  if (!crm[leadId]) return;
+  crm[leadId].timeline = crm[leadId].timeline || [];
+  crm[leadId].timeline.unshift({ ...entry, time: new Date().toISOString() });
+  saveCRM(crm);
+}
+
+// ════════════════════════════════════════
+// LEAD STATUS (search results)
+// ════════════════════════════════════════
+function getStatuses() {
+  try { return JSON.parse(localStorage.getItem('lead_statuses') || '{}'); } catch { return {}; }
+}
+function saveStatus(leadId, status) {
+  const all = getStatuses();
+  all[leadId] = status;
+  localStorage.setItem('lead_statuses', JSON.stringify(all));
+}
+function getStatus(leadId) {
+  // First check CRM, then legacy statuses
+  const crm = getCRM();
+  if (crm[leadId]) return crm[leadId].status;
+  return getStatuses()[leadId] || 'pendente';
+}
+
+function setLeadStatus(leadId, status, clickedBtn) {
+  saveStatus(leadId, status);
+  const crm = getCRM();
+  if (crm[leadId]) {
+    const old = crm[leadId].status;
+    if (old !== status) {
+      addTimelineEntry(leadId, {
+        type: 'status',
+        status,
+        text: `Status alterado para: ${statusLabel(status)}`
+      });
+      updateCRMLead(leadId, { status, ultimo_contato: new Date().toISOString() });
+    }
+  }
+  const card = document.querySelector(`.lead-card[data-lead-id="${leadId}"]`);
+  if (card) {
+    card.setAttribute('data-current-status', status);
+    card.querySelectorAll('.status-btn').forEach(b => b.classList.toggle('active', b.dataset.status === status));
+  }
+  updateStatusStats();
+  applyCurrentFilter();
+}
+
+function statusLabel(s) {
+  return s === 'pendente' ? '⏳ Pendente' : s === 'nao_quis' ? '❌ Não quis' : '✅ Converteu em reunião';
+}
+
+function updateStatusStats() {
+  const cards = document.querySelectorAll('.lead-card[data-lead-id]');
+  let pendente = 0, reuniao = 0;
+  cards.forEach(c => {
+    const s = c.getAttribute('data-current-status') || 'pendente';
+    if (s === 'pendente') pendente++;
+    else if (s === 'reuniao') reuniao++;
+  });
+  const el = document.getElementById('stat-reuniao');
+  const el2 = document.getElementById('stat-pendente');
+  if (el) el.textContent = reuniao;
+  if (el2) el2.textContent = pendente;
+}
+
+// ════════════════════════════════════════
+// FILTER (search results)
+// ════════════════════════════════════════
+let currentFilter = 'todos';
+function filterLeads(filter, btn) {
+  currentFilter = filter;
+  document.querySelectorAll('.filter-btn[data-filter]').forEach(b => b.classList.remove('active'));
+  btn.classList.add('active');
+  applyCurrentFilter();
+}
+function applyCurrentFilter() {
+  document.querySelectorAll('.lead-card[data-lead-id]').forEach(card => {
+    const status = card.getAttribute('data-current-status') || 'pendente';
+    card.style.display = (currentFilter === 'todos' || status === currentFilter) ? '' : 'none';
+  });
+}
+
+// ════════════════════════════════════════
+// ROBUST JSON PARSER
+// ════════════════════════════════════════
+function extractLeads(text) {
+  // 1. Strip markdown fences
+  text = text.replace(/```json/gi, '').replace(/```/g, '').trim();
+
+  // 2. Try full parse first
+  try {
+    const m = text.match(/\{[\s\S]*"leads"\s*:\s*\[[\s\S]*\]/);
+    if (m) {
+      // Close the JSON if truncated
+      let raw = m[0];
+      raw = closeJSON(raw);
+      const parsed = JSON.parse(raw);
+      if (parsed.leads?.length) return parsed.leads;
+    }
+  } catch(_) {}
+
+  // 3. Extract individual lead objects from the array
+  try {
+    const arrMatch = text.match(/"leads"\s*:\s*(\[[\s\S]*)/);
+    if (arrMatch) {
+      let arrText = arrMatch[1];
+      // Find all individual {...} objects inside the array
+      return parseLeadObjects(arrText);
+    }
+  } catch(_) {}
+
+  // 4. Last resort: grab every {...} block that has "nome"
+  try {
+    return parseLeadObjects(text);
+  } catch(_) {}
+
+  return [];
+}
+
+function closeJSON(str) {
+  // Count unclosed brackets/braces and close them
+  let opens = 0, openBraces = 0;
+  for (const ch of str) {
+    if (ch === '[') opens++;
+    else if (ch === ']') opens--;
+    else if (ch === '{') openBraces++;
+    else if (ch === '}') openBraces--;
+  }
+  // Remove trailing comma before closing
+  str = str.replace(/,\s*$/, '');
+  while (openBraces > 0) { str += '}'; openBraces--; }
+  while (opens > 0) { str += ']'; opens--; }
+  return str;
+}
+
+function parseLeadObjects(text) {
+  const leads = [];
+  let depth = 0, start = -1;
+  for (let i = 0; i < text.length; i++) {
+    if (text[i] === '{') {
+      if (depth === 0) start = i;
+      depth++;
+    } else if (text[i] === '}') {
+      depth--;
+      if (depth === 0 && start !== -1) {
+        const chunk = text.slice(start, i + 1);
+        try {
+          const obj = JSON.parse(chunk);
+          if (obj.nome) leads.push(obj);
+        } catch(_) {
+          // Try to repair common issues: trailing commas, unescaped chars
+          try {
+            const fixed = chunk
+              .replace(/,\s*}/g, '}')
+              .replace(/,\s*]/g, ']')
+              .replace(/[\u0000-\u001F\u007F]/g, ' '); // remove control chars
+            const obj = JSON.parse(fixed);
+            if (obj.nome) leads.push(obj);
+          } catch(_) {}
+        }
+        start = -1;
+      }
+    }
+  }
+  return leads;
+}
+
+// ════════════════════════════════════════
+// API KEY
+// ════════════════════════════════════════
+function getApiKey() { return localStorage.getItem('sl_api_key') || ''; }
+function saveApiKey() {
+  const k = document.getElementById('api-key-input').value.trim();
+  if (!k.startsWith('sk-')) { alert('Chave inválida. Deve começar com "sk-"'); return; }
+  localStorage.setItem('sl_api_key', k);
+  document.getElementById('api-modal').classList.remove('visible');
+  updateKeyBtn();
+}
+function openApiModal() {
+  const k = getApiKey();
+  if (k) document.getElementById('api-key-input').value = k;
+  document.getElementById('api-modal').classList.add('visible');
+}
+function updateKeyBtn() {
+  const btn = document.getElementById('key-btn');
+  if (getApiKey()) { btn.textContent = '🔑 CHAVE ATIVA'; btn.className = 'key-btn ok'; }
+  else              { btn.textContent = '🔑 SEM CHAVE';   btn.className = 'key-btn missing'; }
+}
+document.getElementById('api-modal').addEventListener('click', function(e) {
+  if (e.target === this) this.classList.remove('visible');
+});
+
+// ════════════════════════════════════════
+// SEARCH
+// ════════════════════════════════════════
+async function searchLeads() {
+  const city = document.getElementById('city').value.trim();
+  const focus = document.getElementById('focus').value;
+  if (!city) { alert('Por favor, selecione um estado.'); return; }
+
+  const apiKey = getApiKey();
+  if (!apiKey) { openApiModal(); return; }
+
+  const btn = document.getElementById('btn-search');
+  const statusBar = document.getElementById('status-bar');
+  const statusText = document.getElementById('status-text');
+  const errorContainer = document.getElementById('error-container');
+
+  btn.disabled = true;
+  errorContainer.innerHTML = '';
+  statusBar.classList.remove('hidden');
+  document.getElementById('stats-strip').classList.remove('visible');
+  document.getElementById('results').innerHTML = '';
+
+  const steps = [
+    'Buscando empresas...','Coletando dados de contato...',
+    'Verificando presença digital...','Qualificando leads com IA...',
+    'Gerando pitch de abordagem...','Montando relatório completo...'
+  ];
+  let stepIndex = 0;
+  const stepInterval = setInterval(() => {
+    if (stepIndex < steps.length) statusText.textContent = steps[stepIndex++];
+  }, 4000);
+
+  const prompt = `Você é um especialista em prospecção B2B e marketing digital. Sua tarefa é pesquisar empresas reais de "${focus}" no estado de "${city}", Brasil.
+
+Para cada empresa encontrada, avalie se ela PRECISA de uma agência de marketing com base em:
+- Presença digital fraca (sem site, site ruim, pouco Instagram)
+- Empresa pequena/média em crescimento
+- Sem estratégia de marketing visível
+
+Retorne EXATAMENTE um JSON válido com esta estrutura (sem markdown, sem texto extra, apenas JSON puro):
+{
+  "leads": [
+    {
+      "nome": "Nome da Empresa",
+      "cidade": "Cidade, UF",
+      "endereco": "Rua, número, bairro ou null",
+      "cnpj": "XX.XXX.XXX/XXXX-XX ou null",
+      "email": "contato@empresa.com ou null",
+      "telefone": "(XX) XXXXX-XXXX ou null",
+      "site": "https://site.com.br ou null",
+      "instagram": "@usuario ou null",
+      "facebook": "https://facebook.com/pagina ou null",
+      "google_maps": "https://maps.google.com/?q=... ou null",
+      "score": "alto|medio|baixo",
+      "tags_positivas": ["ex: empresa em crescimento"],
+      "tags_negativas": ["ex: já tem agência conhecida"],
+      "motivo_qualificacao": "Explicação em 2-3 frases.",
+      "pitch_abordagem": "Script de abordagem. 3-4 frases."
+    }
+  ]
+}
+
+Busque entre 8 e 12 empresas reais. Priorize empresas que claramente precisam de marketing digital. Se não encontrar algum campo, deixe null. Retorne APENAS o JSON, nada mais.`;
+
+  try {
+    const fetchPromise = fetch('https://api.anthropic.com/v1/messages', {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+        'x-api-key': apiKey,
+        'anthropic-version': '2023-06-01',
+        'anthropic-dangerous-direct-browser-access': 'true'
+      },
+      body: JSON.stringify({
+        model: 'claude-sonnet-4-20250514',
+        max_tokens: 8000,
+        tools: [{ type: 'web_search_20250305', name: 'web_search' }],
+        messages: [{ role: 'user', content: prompt }]
+      })
+    });
+    const timeout = new Promise((_, r) => setTimeout(() => r(new Error('TIMEOUT')), 120000));
+    const response = await Promise.race([fetchPromise, timeout]);
+    const data = await response.json();
+    clearInterval(stepInterval);
+
+    if (!response.ok) {
+      const msg = data.error?.message || '';
+      if (msg.includes('invalid x-api-key') || msg.includes('authentication')) {
+        localStorage.removeItem('sl_api_key');
+        updateKeyBtn();
+        throw new Error('Chave de API inválida. Clique em 🔑 e insira uma chave válida.');
+      }
+      throw new Error(msg || `Erro ${response.status}`);
+    }
+
+    let fullText = '';
+    for (const block of data.content || []) { if (block.type === 'text') fullText += block.text; }
+
+    const leads = extractLeads(fullText);
+    if (!leads || leads.length === 0)
+      throw new Error('Nenhum lead encontrado para este estado. Tente outro segmento.');
+
+    renderLeads(leads);
+
+  } catch (err) {
+    clearInterval(stepInterval);
+    const msg = err.message === 'TIMEOUT'
+      ? 'A busca demorou mais que 2 minutos. Tente novamente.'
+      : err.message;
+    errorContainer.innerHTML = `<div class="error-msg">⚠️ ${msg}</div>`;
+    document.getElementById('results').innerHTML = `<div class="empty-state"><div class="big-icon">😔</div><h3>NENHUM RESULTADO</h3><p>Tente outro estado ou segmento.</p></div>`;
+  } finally {
+    btn.disabled = false;
+    statusBar.classList.add('hidden');
+  }
+}
+
+// ════════════════════════════════════════
+// RENDER LEADS (search results)
+// ════════════════════════════════════════
+function renderLeads(leads) {
+  const resultsEl = document.getElementById('results');
+  const statsStrip = document.getElementById('stats-strip');
+  const filterBar = document.getElementById('filter-bar');
+
+  document.getElementById('stat-total').textContent = leads.length;
+  document.getElementById('stat-high').textContent = leads.filter(l => l.score === 'alto').length;
+  document.getElementById('stat-instagram').textContent = leads.filter(l => l.instagram).length;
+  document.getElementById('stat-no-site').textContent = leads.filter(l => !l.site).length;
+  statsStrip.classList.add('visible');
+  filterBar.classList.add('visible');
+
+  currentFilter = 'todos';
+  document.querySelectorAll('.filter-btn[data-filter]').forEach(b => b.classList.toggle('active', b.dataset.filter === 'todos'));
+
+  resultsEl.innerHTML = leads.map((lead, i) => {
+    const leadId = `lead_${lead.nome.replace(/\s+/g,'_').replace(/[^a-z0-9_]/gi,'').toLowerCase()}`;
+    const currentStatus = getStatus(leadId);
+    const scoreClass = lead.score === 'alto' ? 'score-high' : lead.score === 'medio' ? 'score-mid' : 'score-low';
+    const scoreTxt = lead.score === 'alto' ? '🔥 LEAD QUENTE' : lead.score === 'medio' ? '⚡ POTENCIAL MÉDIO' : '💤 BAIXA PRIORIDADE';
+    const tagsPos = (lead.tags_positivas||[]).map(t=>`<span class="tag">${t}</span>`).join('');
+    const tagsNeg = (lead.tags_negativas||[]).map(t=>`<span class="tag negative">${t}</span>`).join('');
+    const siteHtml = lead.site ? `<span class="meta-item has-value"><span class="icon">🌐</span><a href="${lead.site}" target="_blank">${lead.site.replace(/https?:\/\//,'')}</a></span>` : `<span class="meta-item no-value"><span class="icon">🌐</span>Sem site</span>`;
+    const instaHtml = lead.instagram ? `<span class="meta-item has-value"><span class="icon">📸</span><a href="https://instagram.com/${lead.instagram.replace('@','')}" target="_blank">${lead.instagram}</a></span>` : `<span class="meta-item no-value"><span class="icon">📸</span>Sem Instagram</span>`;
+    const phoneHtml = lead.telefone ? `<span class="meta-item has-value"><span class="icon">📞</span>${lead.telefone}</span>` : '';
+    const emailHtml = lead.email ? `<span class="meta-item has-value"><span class="icon">✉️</span><a href="mailto:${lead.email}">${lead.email}</a></span>` : '';
+    const cnpjHtml = lead.cnpj ? `<span class="meta-item has-value"><span class="icon">🏢</span>${lead.cnpj}</span>` : '';
+    const enderecoHtml = lead.endereco ? `<span class="meta-item has-value"><span class="icon">🗺️</span>${lead.endereco}</span>` : '';
+    const facebookHtml = lead.facebook ? `<span class="meta-item has-value"><span class="icon">👥</span><a href="${lead.facebook}" target="_blank">Facebook</a></span>` : `<span class="meta-item no-value"><span class="icon">👥</span>Sem Facebook</span>`;
+    const mapsHtml = lead.google_maps ? `<span class="meta-item has-value"><span class="icon">📍</span><a href="${lead.google_maps}" target="_blank">${lead.cidade}</a></span>` : `<span class="meta-item"><span class="icon">📍</span>${lead.cidade}</span>`;
+    const pitchHtml = lead.pitch_abordagem ? `<div class="card-pitch"><span class="pitch-label">🎯 PITCH DE ABORDAGEM</span>${lead.pitch_abordagem}</div>` : '';
+    const inCRM = !!getCRM()[leadId];
+
+    return `
+    <div class="lead-card ${scoreClass}" data-lead-id="${leadId}" data-current-status="${currentStatus}" style="animation-delay:${i*0.07}s">
+      <div class="card-top">
+        <div class="company-name">${lead.nome}</div>
+        <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap">
+          <div class="score-badge">${scoreTxt}</div>
+          <button class="btn-save-crm ${inCRM?'saved':''}" id="crm-btn-${leadId}" onclick="saveToCRM(${JSON.stringify(lead).replace(/"/g,'&quot;')},'${leadId}',this)">
+            ${inCRM ? '✓ No CRM' : '+ Salvar no CRM'}
+          </button>
+        </div>
+      </div>
+      <div class="card-meta">${mapsHtml}${phoneHtml}${emailHtml}${siteHtml}${instaHtml}${facebookHtml}</div>
+      ${cnpjHtml||enderecoHtml?`<div class="card-meta" style="margin-top:-6px">${cnpjHtml}${enderecoHtml}</div>`:''}
+      <div class="tag-list">${tagsPos}${tagsNeg}</div>
+      <div class="card-reason">💡 <strong>Por que prospectar:</strong> ${lead.motivo_qualificacao}</div>
+      ${pitchHtml}
+      <div class="status-bar">
+        <span class="status-label">STATUS:</span>
+        <button class="status-btn ${currentStatus==='pendente'?'active':''}" data-status="pendente" onclick="setLeadStatus('${leadId}','pendente',this)">⏳ Pendente</button>
+        <button class="status-btn ${currentStatus==='nao_quis'?'active':''}" data-status="nao_quis" onclick="setLeadStatus('${leadId}','nao_quis',this)">❌ Não quis</button>
+        <button class="status-btn ${currentStatus==='reuniao'?'active':''}" data-status="reuniao" onclick="setLeadStatus('${leadId}','reuniao',this)">✅ Converteu em reunião</button>
+      </div>
+    </div>`;
+  }).join('');
+
+  updateStatusStats();
+}
+
+// ════════════════════════════════════════
+// SAVE TO CRM
+// ════════════════════════════════════════
+function saveToCRM(lead, leadId, btn) {
+  const added = addLeadToCRM(lead, leadId);
+  if (added) {
+    btn.textContent = '✓ No CRM';
+    btn.classList.add('saved');
+    // sync status
+    const status = getStatuses()[leadId] || 'pendente';
+    updateCRMLead(leadId, { status });
+  }
+}
+
+// ════════════════════════════════════════
+// CRM RENDER
+// ════════════════════════════════════════
+let crmFilter = 'todos';
+let crmSearch = '';
+
+function filterCRM(filter, btn) {
+  crmFilter = filter;
+  document.querySelectorAll('.filter-btn[data-crm-filter]').forEach(b => b.classList.remove('active'));
+  btn.classList.add('active');
+  renderCRM();
+}
+
+function filterCRMSearch(val) {
+  crmSearch = val.toLowerCase();
+  renderCRM();
+}
+
+function renderCRM() {
+  const crm = getCRM();
+  const list = document.getElementById('crm-list');
+  const leads = Object.values(crm);
+
+  // Update stats
+  document.getElementById('crm-stat-total').textContent = leads.length;
+  document.getElementById('crm-stat-pendente').textContent = leads.filter(l=>l.status==='pendente').length;
+  document.getElementById('crm-stat-nao_quis').textContent = leads.filter(l=>l.status==='nao_quis').length;
+  document.getElementById('crm-stat-reuniao').textContent = leads.filter(l=>l.status==='reuniao').length;
+
+  if (leads.length === 0) {
+    list.innerHTML = `<div class="no-crm-state"><div class="big-icon">📋</div><h3>CRM VAZIO</h3><p>Busque leads e clique em <strong style="color:var(--green)">+ Salvar no CRM</strong> para começar a montar seu pipeline.</p></div>`;
+    return;
+  }
+
+  let filtered = leads.filter(l => {
+    const matchFilter = crmFilter === 'todos' || l.status === crmFilter;
+    const matchSearch = !crmSearch || l.nome.toLowerCase().includes(crmSearch) || (l.cidade||'').toLowerCase().includes(crmSearch);
+    return matchFilter && matchSearch;
+  });
+
+  // Sort: reuniao first, then pendente, then nao_quis; within each by most recent
+  const order = { reuniao: 0, pendente: 1, nao_quis: 2 };
+  filtered.sort((a,b) => (order[a.status]||1) - (order[b.status]||1));
+
+  if (filtered.length === 0) {
+    list.innerHTML = `<div class="empty-state"><div class="big-icon">🔍</div><h3>SEM RESULTADOS</h3><p>Nenhum lead encontrado com esse filtro.</p></div>`;
+    return;
+  }
+
+  list.innerHTML = filtered.map(lead => buildCRMCard(lead)).join('');
+}
+
+function buildCRMCard(lead) {
+  const { leadId, nome, cidade, telefone, email, site, instagram, status, tentativas, proximo_passo, anotacoes, timeline, adicionado_em, ultimo_contato } = lead;
+  const pillClass = status;
+  const pillTxt = status === 'pendente' ? '⏳ Pendente' : status === 'nao_quis' ? '❌ Não quis' : '✅ Reunião';
+  const lastContact = ultimo_contato ? formatDate(ultimo_contato) : formatDate(adicionado_em);
+  const phoneStr = telefone || '—';
+  const emailStr = email || '—';
+  const siteStr = site ? `<a href="${site}" target="_blank">${site.replace(/https?:\/\//,'')}</a>` : '—';
+  const instaStr = instagram ? `<a href="https://instagram.com/${instagram.replace('@','')}" target="_blank">${instagram}</a>` : '—';
+
+  const timelineHtml = (timeline||[]).slice(0,8).map(e => `
+    <div class="timeline-entry">
+      <div class="timeline-dot ${e.status||'note'}"></div>
+      <div class="timeline-text">${e.text}</div>
+      <div class="timeline-time">${formatDate(e.time)}</div>
+    </div>`).join('');
+
+  return `
+  <div class="crm-card" data-status="${status}" data-crm-id="${leadId}" id="crm-card-${leadId}">
+    <div class="crm-card-head" onclick="toggleCRMCard('${leadId}')">
+      <div class="crm-card-left">
+        <div class="crm-company">${nome}</div>
+        <div class="crm-meta-row">
+          <span class="crm-meta-chip ${telefone?'has':''}">📞 ${phoneStr}</span>
+          <span class="crm-meta-chip ${email?'has':''}">✉️ ${emailStr}</span>
+          <span class="crm-meta-chip"">📍 ${cidade||'—'}</span>
+        </div>
+      </div>
+      <div class="crm-card-right">
+        <span class="crm-attempts">🔁 ${tentativas||0}x</span>
+        <span class="crm-last-contact">${lastContact}</span>
+        <span class="crm-status-pill ${pillClass}">${pillTxt}</span>
+        <span class="chevron">▾</span>
+      </div>
+    </div>
+
+    <div class="crm-card-body">
+      <div class="crm-body-grid">
+        <!-- Left: info -->
+        <div>
+          <div class="crm-section-title">📊 Dados da Empresa</div>
+          <div class="crm-info-list">
+            <div class="crm-info-row"><span class="lbl">Cidade</span><span class="val">${cidade||'—'}</span></div>
+            <div class="crm-info-row"><span class="lbl">Telefone</span><span class="val">${phoneStr}</span></div>
+            <div class="crm-info-row"><span class="lbl">E-mail</span><span class="val">${email?`<a href="mailto:${email}">${email}</a>`:'—'}</span></div>
+            <div class="crm-info-row"><span class="lbl">Site</span><span class="val">${siteStr}</span></div>
+            <div class="crm-info-row"><span class="lbl">Instagram</span><span class="val">${instaStr}</span></div>
+            ${lead.cnpj?`<div class="crm-info-row"><span class="lbl">CNPJ</span><span class="val">${lead.cnpj}</span></div>`:''}
+            ${lead.endereco?`<div class="crm-info-row"><span class="lbl">Endereço</span><span class="val">${lead.endereco}</span></div>`:''}
+          </div>
+
+          <div class="crm-section-title" style="margin-top:18px">🕐 Histórico</div>
+          <div class="crm-timeline">${timelineHtml || '<div style="color:var(--muted);font-size:13px">Nenhum evento registrado.</div>'}</div>
+        </div>
+
+        <!-- Right: edit -->
+        <div>
+          <div class="crm-section-title">✏️ Atualizar Lead</div>
+
+          <div style="margin-bottom:12px">
+            <label style="margin-bottom:8px">Status</label>
+            <div class="crm-status-row">
+              <button class="crm-status-select ${status==='pendente'?'active-pendente':''}" value="pendente" onclick="setCRMStatus('${leadId}','pendente')">⏳ Pendente</button>
+              <button class="crm-status-select ${status==='nao_quis'?'active-nao_quis':''}" value="nao_quis" onclick="setCRMStatus('${leadId}','nao_quis')">❌ Não quis</button>
+              <button class="crm-status-select ${status==='reuniao'?'active-reuniao':''}" value="reuniao" onclick="setCRMStatus('${leadId}','reuniao')">✅ Reunião</button>
+            </div>
+          </div>
+
+          <div class="crm-edit-grid">
+            <div class="crm-field">
+              <label>🔁 Tentativas de contato</label>
+              <input type="number" min="0" id="tent-${leadId}" value="${tentativas||0}" placeholder="0">
+            </div>
+            <div class="crm-field">
+              <label>📅 Próximo passo</label>
+              <input type="text" id="prox-${leadId}" value="${proximo_passo||''}" placeholder="Ex: Ligar amanhã 14h">
+            </div>
+          </div>
+
+          <div class="crm-field" style="margin-bottom:14px">
+            <label>📝 Anotações</label>
+            <textarea id="nota-${leadId}" placeholder="Ex: Falei com o João, ele tem interesse mas quer ver uma proposta...">${anotacoes||''}</textarea>
+          </div>
+
+          <button class="btn-save-note" onclick="saveCRMEdits('${leadId}')">💾 SALVAR ALTERAÇÕES</button>
+        </div>
+      </div>
+    </div>
+  </div>`;
+}
+
+function toggleCRMCard(leadId) {
+  const card = document.getElementById(`crm-card-${leadId}`);
+  card.classList.toggle('open');
+}
+
+function setCRMStatus(leadId, status) {
+  const crm = getCRM();
+  if (!crm[leadId]) return;
+  const old = crm[leadId].status;
+  if (old === status) return;
+  addTimelineEntry(leadId, { type: 'status', status, text: `Status alterado para: ${statusLabel(status)}` });
+  updateCRMLead(leadId, { status, ultimo_contato: new Date().toISOString() });
+  // sync search results card if visible
+  setLeadStatusFromCRM(leadId, status);
+  renderCRM();
+}
+
+function setLeadStatusFromCRM(leadId, status) {
+  saveStatus(leadId, status);
+  const card = document.querySelector(`.lead-card[data-lead-id="${leadId}"]`);
+  if (card) {
+    card.setAttribute('data-current-status', status);
+    card.querySelectorAll('.status-btn').forEach(b => b.classList.toggle('active', b.dataset.status === status));
+  }
+}
+
+function saveCRMEdits(leadId) {
+  const tent = parseInt(document.getElementById(`tent-${leadId}`)?.value)||0;
+  const prox = document.getElementById(`prox-${leadId}`)?.value||'';
+  const nota = document.getElementById(`nota-${leadId}`)?.value||'';
+  const crm = getCRM();
+  const old = crm[leadId];
+  if (!old) return;
+
+  const entries = [];
+  if (nota && nota !== old.anotacoes) entries.push({ type: 'note', status: old.status, text: `📝 Anotação: ${nota}` });
+  if (tent !== old.tentativas) entries.push({ type: 'note', status: old.status, text: `🔁 Tentativas de contato atualizado para ${tent}` });
+  if (prox && prox !== old.proximo_passo) entries.push({ type: 'note', status: old.status, text: `📅 Próximo passo: ${prox}` });
+
+  entries.forEach(e => addTimelineEntry(leadId, e));
+  updateCRMLead(leadId, { tentativas: tent, proximo_passo: prox, anotacoes: nota, ultimo_contato: new Date().toISOString() });
+
+  // Flash feedback
+  const btn = document.querySelector(`#crm-card-${leadId} .btn-save-note`);
+  if (btn) { btn.textContent = '✅ Salvo!'; setTimeout(() => { btn.textContent = '💾 SALVAR ALTERAÇÕES'; }, 1500); }
+  renderCRM();
+  // Re-open card
+  setTimeout(() => {
+    const card = document.getElementById(`crm-card-${leadId}`);
+    if (card) card.classList.add('open');
+  }, 50);
+}
+
+function formatDate(iso) {
+  if (!iso) return '—';
+  const d = new Date(iso);
+  return d.toLocaleDateString('pt-BR') + ' ' + d.toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' });
+}
+
+// ════════════════════════════════════════
+// EXPORT / CLEAR
+// ════════════════════════════════════════
+function exportCRM() {
+  const crm = getCRM();
+  const blob = new Blob([JSON.stringify(crm, null, 2)], { type: 'application/json' });
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(blob);
+  a.download = `solarleads_crm_${new Date().toISOString().slice(0,10)}.json`;
+  a.click();
+}
+
+function clearCRM() {
+  if (!confirm('Tem certeza? Isso vai apagar todos os leads do CRM. Esta ação não pode ser desfeita.')) return;
+  localStorage.removeItem('solarleads_crm');
+  updateCRMCount();
+  renderCRM();
+}
+
+// ════════════════════════════════════════
+// INIT
+// ════════════════════════════════════════
+document.addEventListener('DOMContentLoaded', () => {
+  document.getElementById('city').addEventListener('keydown', e => { if (e.key === 'Enter') searchLeads(); });
+  updateCRMCount();
+  updateKeyBtn();
+  if (!getApiKey()) openApiModal();
+});
+</script>
+</body>
+</html>
